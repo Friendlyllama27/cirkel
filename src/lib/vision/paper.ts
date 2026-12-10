@@ -64,15 +64,23 @@ export function maxAreaQuad(hull: Point[]): Point[] | null {
   let bestQ: Point[] | null = null
   for (let i = 0; i < n; i++) {
     for (let k = i + 2; k < n; k++) {
-      let a1 = 0, j1 = -1
+      let a1 = 0,
+        j1 = -1
       for (let j = i + 1; j < k; j++) {
         const a = triArea(h[i], h[j], h[k])
-        if (a > a1) { a1 = a; j1 = j }
+        if (a > a1) {
+          a1 = a
+          j1 = j
+        }
       }
-      let a2 = 0, l1 = -1
+      let a2 = 0,
+        l1 = -1
       for (let l = k + 1; l < n + i; l++) {
         const a = triArea(h[i], h[k], h[l % n])
-        if (a > a2) { a2 = a; l1 = l % n }
+        if (a > a2) {
+          a2 = a
+          l1 = l % n
+        }
       }
       if (j1 >= 0 && l1 >= 0 && a1 + a2 > best) {
         best = a1 + a2
@@ -108,9 +116,18 @@ export function detectPaper(gray: GrayImage): PaperResult {
   const small = boxBlur(resizeGray(gray, sw, sh), 1)
   const t = otsu(small)
   // Require real separation between paper and background.
-  let lo = 0, hi = 0, nlo = 0, nhi = 0
+  let lo = 0,
+    hi = 0,
+    nlo = 0,
+    nhi = 0
   for (const v of small.data) {
-    if (v > t) { hi += v; nhi++ } else { lo += v; nlo++ }
+    if (v > t) {
+      hi += v
+      nhi++
+    } else {
+      lo += v
+      nlo++
+    }
   }
   if (!nlo || !nhi || hi / nhi - lo / nlo < 35) return { mask: null, quad: null, areaFraction: 1 }
   const bright: BinaryImage = { width: sw, height: sh, data: new Uint8Array(sw * sh) }
@@ -142,8 +159,7 @@ export function detectPaper(gray: GrayImage): PaperResult {
       if (!filled.data[i]) continue
       const edge = x === 0 || y === 0 || x === sw - 1 || y === sh - 1
       if (edge) touches++
-      if (edge || !filled.data[i - 1] || !filled.data[i + 1] || !filled.data[i - sw] || !filled.data[i + sw])
-        boundary.push({ x: (x + 0.5) / scale, y: (y + 0.5) / scale })
+      if (edge || !filled.data[i - 1] || !filled.data[i + 1] || !filled.data[i - sw] || !filled.data[i + sw]) boundary.push({ x: (x + 0.5) / scale, y: (y + 0.5) / scale })
     }
   let quad: Quad | null = null
   if (touches < 3) {
@@ -214,7 +230,8 @@ const COMMON_RATIOS = [Math.SQRT2, 11 / 8.5, 1, 4 / 3, 3 / 2, 7 / 5]
  * lengths when the focal length is not recoverable (near-frontal views).
  */
 export function estimateAspect(q: Quad, w: number, h: number): number {
-  const u0 = w / 2, v0 = h / 2
+  const u0 = w / 2,
+    v0 = h / 2
   // Zhang & He use m1=(0,0), m2=(w,0), m3=(0,h), m4=(w,h)
   const m1 = [q[0].x - u0, q[0].y - v0, 1]
   const m2 = [q[1].x - u0, q[1].y - v0, 1]
@@ -298,11 +315,14 @@ export function rectify(img: RGBAImage, q: Quad, aspect: number, maxDim = 1000):
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const p = applyH(Hinv, { x: x + 0.5, y: y + 0.5 })
-      const sx = p.x - 0.5, sy = p.y - 0.5
+      const sx = p.x - 0.5,
+        sy = p.y - 0.5
       const x0 = Math.max(0, Math.min(img.width - 1, Math.floor(sx)))
       const y0 = Math.max(0, Math.min(img.height - 1, Math.floor(sy)))
-      const x1 = Math.min(img.width - 1, x0 + 1), y1 = Math.min(img.height - 1, y0 + 1)
-      const fx = Math.max(0, Math.min(1, sx - x0)), fy = Math.max(0, Math.min(1, sy - y0))
+      const x1 = Math.min(img.width - 1, x0 + 1),
+        y1 = Math.min(img.height - 1, y0 + 1)
+      const fx = Math.max(0, Math.min(1, sx - x0)),
+        fy = Math.max(0, Math.min(1, sy - y0))
       const o = (y * W + x) * 4
       for (let c = 0; c < 4; c++) {
         const a = img.data[(y0 * img.width + x0) * 4 + c]

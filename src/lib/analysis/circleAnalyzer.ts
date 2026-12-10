@@ -14,18 +14,7 @@
  *  5. Extra metrics: circularity, ellipticity, center stability, completeness,
  *     harmonic decomposition, roughness and sharp corners.
  */
-import {
-  type Circle,
-  type Point,
-  TAU,
-  evalHarmonics,
-  fitCircleGeometric,
-  fitHarmonics,
-  momentEllipse,
-  normAngle,
-  polygonArea,
-  polygonPerimeter,
-} from './geometry'
+import { type Circle, type Point, TAU, evalHarmonics, fitCircleGeometric, fitHarmonics, momentEllipse, normAngle, polygonArea, polygonPerimeter } from './geometry'
 
 export interface RadialSample {
   /** Angle in radians, 0 = +x axis, increasing towards +y (clockwise on screen). */
@@ -198,8 +187,10 @@ function findCorners(pts: Point[], R: number, step: number): Corner[] {
     const a = pts[(i - w + n) % n]
     const b = pts[i]
     const c = pts[(i + w) % n]
-    const v1x = b.x - a.x, v1y = b.y - a.y
-    const v2x = c.x - b.x, v2y = c.y - b.y
+    const v1x = b.x - a.x,
+      v1y = b.y - a.y
+    const v2x = c.x - b.x,
+      v2y = c.y - b.y
     const turn = Math.abs(Math.atan2(v1x * v2y - v1y * v2x, v1x * v2x + v1y * v2y))
     excess[i] = ((turn - expected) * 180) / Math.PI
   }

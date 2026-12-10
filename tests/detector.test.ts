@@ -92,7 +92,8 @@ describe('detector: synthetic photos', () => {
 
   it('perspective: tilted photos of a perfect circle are corrected when the sheet is visible', () => {
     const paper = { ...A4, strokes: [{ points: circleCurve(500, 353, 200), width: 4, closed: true }] }
-    const W = 1280, H = 960
+    const W = 1280,
+      H = 960
     const views = [
       // Focal lengths of 0.55–0.75 × the image diagonal (1600 px), typical of phone cameras.
       { f: 1150, dist: 1500, tiltX: 30, tiltY: 15, roll: 8 },
@@ -115,11 +116,20 @@ describe('detector: synthetic photos', () => {
   it('ignores ruled lines and handwriting next to the circle', () => {
     const curve = handDrawn(520, 370, 230, 8)
     const strokes = [{ points: curve, width: 4 }]
-    for (let y = 60; y < 707; y += 45) strokes.push({ points: [{ x: 0, y }, { x: 1000, y }], width: 1.5, darkness: 0.35 } as never)
+    for (let y = 60; y < 707; y += 45)
+      strokes.push({
+        points: [
+          { x: 0, y },
+          { x: 1000, y },
+        ],
+        width: 1.5,
+        darkness: 0.35,
+      } as never)
     const rand = rng(4)
     for (let k = 0; k < 8; k++) {
       // scribbly "words" in the top-left corner
-      const x0 = 30 + k * 28, y0 = 40
+      const x0 = 30 + k * 28,
+        y0 = 40
       strokes.push({ points: Array.from({ length: 20 }, (_, i) => ({ x: x0 + i, y: y0 + Math.sin(i * 0.9 + k) * 8 + rand() * 3 })), width: 2.5 })
     }
     const truth = calculateScore(analyzeContour([curve], [false])!).score
@@ -146,9 +156,13 @@ describe('detector: synthetic photos', () => {
   })
 
   it('incomplete circles are penalised or refused, never scored highly', () => {
-    const arc270 = detectCircle(photograph({ paper: { ...A4, strokes: [{ points: circleCurve(500, 353, 250, 540, undefined, 0, Math.PI * 1.5), width: 4 }] }, width: 1000, height: 707, noise: 4 }))
+    const arc270 = detectCircle(
+      photograph({ paper: { ...A4, strokes: [{ points: circleCurve(500, 353, 250, 540, undefined, 0, Math.PI * 1.5), width: 4 }] }, width: 1000, height: 707, noise: 4 }),
+    )
     if (arc270.ok) expect(scoreOf(arc270).s.score).toBeLessThan(25)
-    const arc150 = detectCircle(photograph({ paper: { ...A4, strokes: [{ points: circleCurve(500, 353, 250, 300, undefined, 0, (Math.PI * 150) / 180), width: 4 }] }, width: 1000, height: 707, noise: 4 }))
+    const arc150 = detectCircle(
+      photograph({ paper: { ...A4, strokes: [{ points: circleCurve(500, 353, 250, 300, undefined, 0, (Math.PI * 150) / 180), width: 4 }] }, width: 1000, height: 707, noise: 4 }),
+    )
     expect(arc150.ok).toBe(false)
   })
 
@@ -160,9 +174,27 @@ describe('detector: synthetic photos', () => {
         paper: {
           ...A4,
           strokes: [
-            { points: [{ x: 100, y: 100 }, { x: 900, y: 600 }], width: 4 },
-            { points: [{ x: 100, y: 600 }, { x: 800, y: 120 }], width: 4 },
-            { points: [{ x: 150, y: 350 }, { x: 900, y: 350 }], width: 4 },
+            {
+              points: [
+                { x: 100, y: 100 },
+                { x: 900, y: 600 },
+              ],
+              width: 4,
+            },
+            {
+              points: [
+                { x: 100, y: 600 },
+                { x: 800, y: 120 },
+              ],
+              width: 4,
+            },
+            {
+              points: [
+                { x: 150, y: 350 },
+                { x: 900, y: 350 },
+              ],
+              width: 4,
+            },
           ],
         },
         width: 1000,

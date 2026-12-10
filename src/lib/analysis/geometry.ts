@@ -49,7 +49,14 @@ export function fitCircleAlgebraic(points: Point[]): Circle | null {
   }
   mx /= points.length
   my /= points.length
-  let Sxx = 0, Sxy = 0, Syy = 0, Sx = 0, Sy = 0, Sxz = 0, Syz = 0, Sz = 0
+  let Sxx = 0,
+    Sxy = 0,
+    Syy = 0,
+    Sx = 0,
+    Sy = 0,
+    Sxz = 0,
+    Syz = 0,
+    Sz = 0
   for (const p of points) {
     const x = p.x - mx
     const y = p.y - my
@@ -102,8 +109,15 @@ export function fitCircleGeometric(points: Point[], init?: Circle | null): Circl
   let current = cost(cx, cy, r)
   for (let iter = 0; iter < 100; iter++) {
     // Build JᵀJ and Jᵀres
-    let a11 = 0, a12 = 0, a13 = 0, a22 = 0, a23 = 0, a33 = 0
-    let g1 = 0, g2 = 0, g3 = 0
+    let a11 = 0,
+      a12 = 0,
+      a13 = 0,
+      a22 = 0,
+      a23 = 0,
+      a33 = 0
+    let g1 = 0,
+      g2 = 0,
+      g3 = 0
     for (const p of points) {
       const dx = p.x - cx
       const dy = p.y - cy
@@ -182,7 +196,12 @@ export function polygonPerimeter(pts: Point[]): number {
  * semi-axes, so it is a clean way to measure ovalness.
  */
 export function momentEllipse(pts: Point[]): { a: number; b: number; angle: number; cx: number; cy: number } | null {
-  let A = 0, Cx = 0, Cy = 0, Ixx = 0, Iyy = 0, Ixy = 0
+  let A = 0,
+    Cx = 0,
+    Cy = 0,
+    Ixx = 0,
+    Iyy = 0,
+    Ixy = 0
   for (let i = 0; i < pts.length; i++) {
     const { x: x0, y: y0 } = pts[i]
     const { x: x1, y: y1 } = pts[(i + 1) % pts.length]

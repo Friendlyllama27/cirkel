@@ -39,7 +39,8 @@ export function renderPaper(spec: PaperSpec): Float32Array {
     for (let i = 1; i < pts.length; i++) total += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y)
     let acc = 0
     for (let i = 1; i < pts.length; i++) {
-      const a = pts[i - 1], b = pts[i]
+      const a = pts[i - 1],
+        b = pts[i]
       const len = Math.hypot(b.x - a.x, b.y - a.y)
       const n = Math.max(1, Math.ceil(len / 0.35))
       for (let k = 0; k < n; k++) {
@@ -104,11 +105,19 @@ export function photograph(spec: PhotoSpec): RGBAImage {
   // 2×2 supersampling for anti-aliased paper edges
   for (let y = 0; y < height; y++)
     for (let x = 0; x < width; x++) {
-      let r = 0, g = 0, b = 0
-      for (const [ox, oy] of [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]]) {
+      let r = 0,
+        g = 0,
+        b = 0
+      for (const [ox, oy] of [
+        [0.25, 0.25],
+        [0.75, 0.25],
+        [0.25, 0.75],
+        [0.75, 0.75],
+      ]) {
         const p = applyH(Hinv, { x: x + ox, y: y + oy })
         if (p.x >= 0 && p.y >= 0 && p.x < paper.width && p.y < paper.height) {
-          const px = Math.min(paper.width - 1, Math.floor(p.x)), py = Math.min(paper.height - 1, Math.floor(p.y))
+          const px = Math.min(paper.width - 1, Math.floor(p.x)),
+            py = Math.min(paper.height - 1, Math.floor(p.y))
           const c = ink[py * paper.width + px]
           r += pc * (1 - c) + inkC[0] * c
           g += pc * (1 - c) + inkC[1] * c
@@ -170,14 +179,18 @@ export function handDrawn(cx: number, cy: number, r: number, seed: number, amoun
  */
 export function cameraCorners(pw: number, ph: number, W: number, H: number, opts: { f: number; dist: number; tiltX?: number; tiltY?: number; roll?: number }): Point[] {
   const rad = Math.PI / 180
-  const ax = (opts.tiltX ?? 0) * rad, ay = (opts.tiltY ?? 0) * rad, az = (opts.roll ?? 0) * rad
+  const ax = (opts.tiltX ?? 0) * rad,
+    ay = (opts.tiltY ?? 0) * rad,
+    az = (opts.roll ?? 0) * rad
   return [
     [0, 0],
     [pw, 0],
     [pw, ph],
     [0, ph],
   ].map(([px, py]) => {
-    let x = px - pw / 2, y = py - ph / 2, z = 0
+    let x = px - pw / 2,
+      y = py - ph / 2,
+      z = 0
     ;[x, y] = [x * Math.cos(az) - y * Math.sin(az), x * Math.sin(az) + y * Math.cos(az)]
     ;[y, z] = [y * Math.cos(ax) - z * Math.sin(ax), y * Math.sin(ax) + z * Math.cos(ax)]
     ;[x, z] = [x * Math.cos(ay) + z * Math.sin(ay), -x * Math.sin(ay) + z * Math.cos(ay)]

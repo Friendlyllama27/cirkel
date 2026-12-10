@@ -160,10 +160,15 @@ describe('analyzeContour', () => {
     expect(m.corners.length).toBe(4)
     expect(calculateScore(m).score).toBeLessThan(40)
     // A hexagon is quite round in RMS terms but has 6 corners
-    const hex = analyzeContour([circlePts(0, 0, 100, 6).flatMap((p, i, arr) => {
-      const q = arr[(i + 1) % arr.length]
-      return Array.from({ length: 50 }, (_, j) => ({ x: p.x + ((q.x - p.x) * j) / 50, y: p.y + ((q.y - p.y) * j) / 50 }))
-    })], [true])!
+    const hex = analyzeContour(
+      [
+        circlePts(0, 0, 100, 6).flatMap((p, i, arr) => {
+          const q = arr[(i + 1) % arr.length]
+          return Array.from({ length: 50 }, (_, j) => ({ x: p.x + ((q.x - p.x) * j) / 50, y: p.y + ((q.y - p.y) * j) / 50 }))
+        }),
+      ],
+      [true],
+    )!
     expect(hex.corners.length).toBe(6)
   })
 

@@ -21,18 +21,7 @@
  *     return a failure with an explanation instead of a misleading score.
  */
 import { type Circle, type Point, TAU, fitCircleGeometric } from '../analysis/geometry'
-import {
-  type BinaryImage,
-  type GrayImage,
-  type RGBAImage,
-  boxBlur,
-  close,
-  components,
-  resizeRGBA,
-  sampleBinary,
-  sauvola,
-  toGray,
-} from './imageOps'
+import { type BinaryImage, type GrayImage, type RGBAImage, boxBlur, close, components, resizeRGBA, sampleBinary, sauvola, toGray } from './imageOps'
 import { type Quad, detectPaper, estimateAspect, rectify } from './paper'
 
 export const WORK_SIZE = 1000
@@ -103,7 +92,9 @@ function mulberry32(seed: number) {
 function circleFrom3(a: Point, b: Point, c: Point): Circle | null {
   const d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y))
   if (Math.abs(d) < 1e-9) return null
-  const a2 = a.x * a.x + a.y * a.y, b2 = b.x * b.x + b.y * b.y, c2 = c.x * c.x + c.y * c.y
+  const a2 = a.x * a.x + a.y * a.y,
+    b2 = b.x * b.x + b.y * b.y,
+    c2 = c.x * c.x + c.y * c.y
   const cx = (a2 * (b.y - c.y) + b2 * (c.y - a.y) + c2 * (a.y - b.y)) / d
   const cy = (a2 * (c.x - b.x) + b2 * (a.x - c.x) + c2 * (b.x - a.x)) / d
   return { cx, cy, r: Math.hypot(a.x - cx, a.y - cy) }
@@ -164,7 +155,8 @@ interface Run {
 
 /** Find ink runs along a ray between radii r0 and r1. */
 function raySamples(ink: BinaryImage, c: Point, theta: number, r0: number, r1: number): Run[] {
-  const ux = Math.cos(theta), uy = Math.sin(theta)
+  const ux = Math.cos(theta),
+    uy = Math.sin(theta)
   const step = 0.5
   const runs: Run[] = []
   let inRun = false
@@ -278,7 +270,8 @@ export function traceStroke(ink: BinaryImage, start: Circle, band = 0.3): Trace 
       return local.length ? median(local) : refit.r
     })
     // Shift preferred radii to the new center approximately.
-    const dx = refit.cx - circle.cx, dy = refit.cy - circle.cy
+    const dx = refit.cx - circle.cx,
+      dy = refit.cy - circle.cy
     prefer = prefer.map((p, i) => p - (dx * Math.cos((i * TAU) / RAYS) + dy * Math.sin((i * TAU) / RAYS)))
     circle = refit
   }
@@ -363,7 +356,8 @@ export function detectCircle(input: RGBAImage, opts: DetectOptions = {}): Detect
       paperMask = mask
     }
   }
-  const W = image.width, H = image.height
+  const W = image.width,
+    H = image.height
   const minDim = Math.min(W, H)
 
   // ── 3. Ink ───────────────────────────────────────────────────────────
@@ -409,7 +403,9 @@ export function detectCircle(input: RGBAImage, opts: DetectOptions = {}): Detect
   const best = cands[0].trace
 
   // Other distinct circles in the picture?
-  const others = cands.slice(1).filter((c) => c.trace.coverage > 0.8 && c.trace.rmsPct < 12 && Math.hypot(c.trace.circle.cx - best.circle.cx, c.trace.circle.cy - best.circle.cy) > best.circle.r * 0.5)
+  const others = cands
+    .slice(1)
+    .filter((c) => c.trace.coverage > 0.8 && c.trace.rmsPct < 12 && Math.hypot(c.trace.circle.cx - best.circle.cx, c.trace.circle.cy - best.circle.cy) > best.circle.r * 0.5)
   if (others.length) warnings.push('More than one circle was found. The most complete, prominent one was analysed — check the overlay.')
 
   // ── 6. Trust decision ────────────────────────────────────────────────
@@ -423,7 +419,8 @@ export function detectCircle(input: RGBAImage, opts: DetectOptions = {}): Detect
   if (best.ambiguity > 0.15) warnings.push('Other lines run close to the circle. Check that the overlay follows your stroke.')
   if (best.filled) warnings.push('The circle looks filled in; its outer edge was measured.')
   if (!paper.mask && !perspectiveCorrected) warnings.push('Paper edges not visible, so no perspective correction was applied. Photograph from directly above for a fair result.')
-  else if (!perspectiveCorrected && opts.perspective !== false) warnings.push('Only part of the sheet is visible, so no perspective correction was applied. Photograph from directly above for a fair result.')
+  else if (!perspectiveCorrected && opts.perspective !== false)
+    warnings.push('Only part of the sheet is visible, so no perspective correction was applied. Photograph from directly above for a fair result.')
 
   const { polylines, closed } = traceToPolylines(best)
   return {

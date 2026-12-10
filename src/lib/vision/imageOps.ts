@@ -53,7 +53,11 @@ export function resizeRGBA(img: RGBAImage, maxDim: number): RGBAImage {
     for (let x = 0; x < W; x++) {
       const x0 = x * sx
       const x1 = x0 + sx
-      let r = 0, g = 0, b = 0, a = 0, wsum = 0
+      let r = 0,
+        g = 0,
+        b = 0,
+        a = 0,
+        wsum = 0
       for (let yy = Math.floor(y0); yy < Math.ceil(y1); yy++) {
         const wy = Math.min(y1, yy + 1) - Math.max(y0, yy)
         for (let xx = Math.floor(x0); xx < Math.ceil(x1); xx++) {
@@ -84,8 +88,10 @@ export function resizeGray(img: GrayImage, W: number, H: number): GrayImage {
     for (let x = 0; x < W; x++) {
       let s = 0
       let n = 0
-      const xs = Math.floor(x * sx), xe = Math.max(xs + 1, Math.floor((x + 1) * sx))
-      const ys = Math.floor(y * sy), ye = Math.max(ys + 1, Math.floor((y + 1) * sy))
+      const xs = Math.floor(x * sx),
+        xe = Math.max(xs + 1, Math.floor((x + 1) * sx))
+      const ys = Math.floor(y * sy),
+        ye = Math.max(ys + 1, Math.floor((y + 1) * sy))
       for (let yy = ys; yy < ye && yy < img.height; yy++)
         for (let xx = xs; xx < xe && xx < img.width; xx++) {
           s += img.data[yy * img.width + xx]
@@ -123,9 +129,11 @@ export function boxBlur(img: GrayImage, radius: number): GrayImage {
   const W = w + 1
   const out = new Float32Array(w * h)
   for (let y = 0; y < h; y++) {
-    const y0 = Math.max(0, y - radius), y1 = Math.min(h, y + radius + 1)
+    const y0 = Math.max(0, y - radius),
+      y1 = Math.min(h, y + radius + 1)
     for (let x = 0; x < w; x++) {
-      const x0 = Math.max(0, x - radius), x1 = Math.min(w, x + radius + 1)
+      const x0 = Math.max(0, x - radius),
+        x1 = Math.min(w, x + radius + 1)
       const s = sum[y1 * W + x1] - sum[y0 * W + x1] - sum[y1 * W + x0] + sum[y0 * W + x0]
       out[y * w + x] = s / ((y1 - y0) * (x1 - x0))
     }
@@ -148,11 +156,13 @@ export function sauvola(img: GrayImage, radius: number, k = 0.18, minContrast = 
   const W = w + 1
   const out = new Uint8Array(w * h)
   for (let y = 0; y < h; y++) {
-    const y0 = Math.max(0, y - radius), y1 = Math.min(h, y + radius + 1)
+    const y0 = Math.max(0, y - radius),
+      y1 = Math.min(h, y + radius + 1)
     for (let x = 0; x < w; x++) {
       const i = y * w + x
       if (mask && !mask.data[i]) continue
-      const x0 = Math.max(0, x - radius), x1 = Math.min(w, x + radius + 1)
+      const x0 = Math.max(0, x - radius),
+        x1 = Math.min(w, x + radius + 1)
       const n = (y1 - y0) * (x1 - x0)
       const s = sum[y1 * W + x1] - sum[y0 * W + x1] - sum[y1 * W + x0] + sum[y0 * W + x0]
       const q = sq[y1 * W + x1] - sq[y0 * W + x1] - sq[y1 * W + x0] + sq[y0 * W + x0]
@@ -173,7 +183,10 @@ export function otsu(img: GrayImage): number {
   const total = img.data.length
   let sumAll = 0
   for (let i = 0; i < 256; i++) sumAll += i * hist[i]
-  let wB = 0, sumB = 0, best = 0, level = 127
+  let wB = 0,
+    sumB = 0,
+    best = 0,
+    level = 127
   for (let t = 0; t < 256; t++) {
     wB += hist[t]
     if (!wB) continue
@@ -197,7 +210,8 @@ function maxFilter1D(src: Uint8Array, dst: Uint8Array, w: number, h: number, r: 
   for (let o = 0; o < outer; o++) {
     for (let i = 0; i < inner; i++) {
       let v = isMax ? 0 : 1
-      const a = Math.max(0, i - r), b = Math.min(inner - 1, i + r)
+      const a = Math.max(0, i - r),
+        b = Math.min(inner - 1, i + r)
       for (let j = a; j <= b; j++) {
         const p = horizontal ? src[o * w + j] : src[j * w + o]
         if (isMax ? p : !p) {
@@ -258,7 +272,10 @@ export function components(img: BinaryImage, minArea = 1): { labels: Int32Array;
     stack[sp++] = start
     labels[start] = label
     const pix: number[] = []
-    let minX = w, minY = h, maxX = 0, maxY = 0
+    let minX = w,
+      minY = h,
+      maxX = 0,
+      maxY = 0
     while (sp) {
       const p = stack[--sp]
       pix.push(p)
@@ -324,9 +341,15 @@ export function fillHoles(img: BinaryImage): BinaryImage {
 export function sampleBinary(img: BinaryImage, x: number, y: number): number {
   const { width: w, height: h, data } = img
   if (x < 0 || y < 0 || x > w - 1 || y > h - 1) return 0
-  const x0 = Math.floor(x), y0 = Math.floor(y)
-  const x1 = Math.min(w - 1, x0 + 1), y1 = Math.min(h - 1, y0 + 1)
-  const fx = x - x0, fy = y - y0
-  const a = data[y0 * w + x0], b = data[y0 * w + x1], c = data[y1 * w + x0], d = data[y1 * w + x1]
+  const x0 = Math.floor(x),
+    y0 = Math.floor(y)
+  const x1 = Math.min(w - 1, x0 + 1),
+    y1 = Math.min(h - 1, y0 + 1)
+  const fx = x - x0,
+    fy = y - y0
+  const a = data[y0 * w + x0],
+    b = data[y0 * w + x1],
+    c = data[y1 * w + x0],
+    d = data[y1 * w + x1]
   return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
 }
