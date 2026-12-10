@@ -3,6 +3,7 @@
  */
 import { useSyncExternalStore } from 'react'
 import type { Attempt, DataStore, MultiplayerGame, Player, StoreState } from './types'
+import { validateState } from './validate'
 
 const KEY = 'circle-challenge:v1'
 /** Keep thumbnails only for the most recent attempts so storage stays small. */
@@ -22,8 +23,7 @@ export function createLocalStore(storage: Storage | null = typeof localStorage !
   let state: StoreState
   try {
     const raw = storage?.getItem(KEY)
-    state = raw ? (JSON.parse(raw) as StoreState) : initialState()
-    if (state.version !== 1 || !state.players.some((p) => p.id === state.meId)) state = initialState()
+    state = (raw && validateState(JSON.parse(raw))) || initialState()
   } catch {
     state = initialState()
   }

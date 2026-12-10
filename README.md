@@ -109,6 +109,13 @@ Ratings: Excellent ≥ 90, Great ≥ 75, Good ≥ 60, Average ≥ 40, otherwise 
 
 Data is stored in `localStorage` through the `DataStore` interface (`src/lib/storage/types.ts`). Player identities are stable across games, so leaderboards aggregate correctly.
 
+## Security
+
+- No network requests, accounts, keys or tracking. Photos never leave the device. Only a re-encoded thumbnail is stored, which has no EXIF or GPS data.
+- The built `index.html` carries a strict Content-Security-Policy (see `vite.config.ts`). `public/_headers` adds anti-framing and other headers on hosts that support it (Cloudflare Pages, Netlify).
+- Data loaded from `localStorage` is validated (`src/lib/storage/validate.ts`). Corrupted or hand-edited data is dropped instead of crashing the app, and only app-generated JPEG data URLs are used as images.
+- Images over 40 MB or 80 megapixels are rejected before decoding (`src/lib/imageHeader.ts`).
+
 ## Limitations (honest list)
 
 - **No online multiplayer, accounts or global leaderboards yet.** The UI says so. The storage interface is where a Supabase-backed implementation would plug in.
