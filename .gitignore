@@ -6,3 +6,10 @@ test-output
 test-results
 playwright-report
 tsconfig.tsbuildinfo
+
+# Secrets and local environment files: never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
