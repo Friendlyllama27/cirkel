@@ -2,6 +2,7 @@
  * Main-thread side of the analysis: decodes the photo, sends pixels to the
  * Web Worker (so the UI stays smooth) and returns the result.
  */
+import { checkImageLimits, readImageSize } from './imageHeader'
 import type { AnalysisResult } from './pipeline'
 import type { DetectOptions } from './vision/circleDetector'
 import type { RGBAImage } from './vision/imageOps'
@@ -14,20 +15,35 @@ export class UnsupportedImageError extends Error {}
 
 export async function decodeImage(file: Blob): Promise<RGBAImage> {
   if (file.type && !ACCEPTED_TYPES.includes(file.type)) throw new UnsupportedImageError('Please use a JPG, PNG or WEBP image.')
+  // Refuse oversized files and "decompression bombs" before decoding them.
+  const head = new Uint8Array(await file.slice(0, 512 * 1024).arrayBuffer())
+  const limitError = checkImageLimits(file.size, readImageSize(head))
+  if (limitError) throw new UnsupportedImageError(limitError)
   let source: ImageBitmap | HTMLImageElement
   try {
     source = await createImageBitmap(file, { imageOrientation: 'from-image' })
   } catch {
-    source = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const img = new Image()
-      img.onload = () => resolve(img)
-      img.onerror = () => reject(new UnsupportedImageError('This file could not be read as an image.'))
-      img.src = URL.createObjectURL(file)
-    })
+    const url = URL.createObjectURL(file)
+    try {
+      source = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const img = new Image()
+        img.onload = () => resolve(img)
+        img.onerror = () => reject(new UnsupportedImageError('This file could not be read as an image.'))
+        img.src = url
+      })
+    } finally {
+      URL.revokeObjectURL(url)
+    }
   }
   const w0 = source.width
   const h0 = source.height
   if (!w0 || !h0) throw new UnsupportedImageError('This file could not be read as an image.')
+  // Formats whose header we can't read are checked after decoding.
+  const afterDecode = checkImageLimits(0, { width: w0, height: h0 })
+  if (afterDecode) {
+    if ('close' in source) source.close()
+    throw new UnsupportedImageError(afterDecode)
+  }
   const s = Math.min(1, MAX_INPUT / Math.max(w0, h0))
   const w = Math.round(w0 * s)
   const h = Math.round(h0 * s)

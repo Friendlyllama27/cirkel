@@ -42,10 +42,9 @@ export default function Countdown({ name, onDone }: { name: string; onDone: () =
           strokeWidth="1.2"
           strokeDasharray="289"
           strokeDashoffset="289"
-          style={{ animation: 'dash 0.9s linear forwards' }}
+          className="animate-[dash_0.9s_linear_forwards]"
         />
       </svg>
-      <style>{`@keyframes dash { to { stroke-dashoffset: 0; } }`}</style>
     </div>
   )
 }
