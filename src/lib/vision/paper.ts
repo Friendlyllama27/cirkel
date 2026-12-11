@@ -334,3 +334,132 @@ export function rectify(img: RGBAImage, q: Quad, aspect: number, maxDim = 1000):
     }
   return { width: W, height: H, data: out }
 }
+
+// ── Whiteboard frame ─────────────────────────────────────────────────────
+
+/**
+ * Reduce a convex polygon to at most `max` vertices by repeatedly dropping the
+ * vertex whose removal loses the least area. Unlike picking every k-th
+ * vertex, this never drops a real corner in favour of points along an edge.
+ */
+function simplifyHull(hull: Point[], max: number): Point[] {
+  const h = [...hull]
+  while (h.length > max) {
+    let bi = 0,
+      ba = Infinity
+    for (let i = 0; i < h.length; i++) {
+      const a = triArea(h[(i - 1 + h.length) % h.length], h[i], h[(i + 1) % h.length])
+      if (a < ba) {
+        ba = a
+        bi = i
+      }
+    }
+    h.splice(bi, 1)
+  }
+  return h
+}
+
+function insideQuad(q: Quad, p: Point): boolean {
+  let sign = 0
+  for (let i = 0; i < 4; i++) {
+    const c = cross(q[i], q[(i + 1) % 4], p)
+    if (c === 0) continue
+    const s = Math.sign(c)
+    if (sign && s !== sign) return false
+    sign = s
+  }
+  return true
+}
+
+/**
+ * Find a whiteboard by its frame. On a whiteboard photo the "paper" test
+ * usually fails: the wall is as bright as the board, or the board fills the
+ * picture. But the frame shows up in the ink mask as a thick dark border
+ * around a bright quadrilateral. We look for a large region free of ink that
+ * does not touch the photo edge, is shaped like a quadrilateral, contains the
+ * drawn circle, and is enclosed by a border at least `minThickness` px thick
+ * (several times a marker stroke, so a box drawn on the board doesn't count).
+ *
+ * Returns the inner edge of the frame (TL, TR, BR, BL) or null.
+ */
+export function detectFramedBoard(ink: BinaryImage, minThickness: number, circle: { cx: number; cy: number; r: number }): Quad | null {
+  const { width: w, height: h } = ink
+  const free: BinaryImage = { width: w, height: h, data: new Uint8Array(w * h) }
+  for (let i = 0; i < free.data.length; i++) free.data[i] = ink.data[i] ? 0 : 1
+  const { labels, comps } = components(free, Math.round(w * h * 0.1))
+  comps.sort((a, b) => b.area - a.area)
+  for (const comp of comps) {
+    if (comp.minX === 0 || comp.minY === 0 || comp.maxX === w - 1 || comp.maxY === h - 1) continue
+    const boundary: Point[] = []
+    for (const p of comp.pixels) {
+      const x = p % w
+      const y = (p - x) / w
+      if (labels[p - 1] !== comp.label || labels[p + 1] !== comp.label || labels[p - w] !== comp.label || labels[p + w] !== comp.label) boundary.push({ x: x + 0.5, y: y + 0.5 })
+    }
+    const hull = convexHull(boundary)
+    const q = maxAreaQuad(simplifyHull(hull, 48))
+    if (!q) continue
+    const quad = orderQuad(q)
+    const qa = polyAreaAbs(quad)
+    const ha = polyAreaAbs(hull)
+    if (qa / ha < 0.95 || comp.area / ha < 0.45 || qa < w * h * 0.15) continue
+    const angles = quad.map((p, i) => {
+      const a = quad[(i + 3) % 4]
+      const b = quad[(i + 1) % 4]
+      const v1 = { x: a.x - p.x, y: a.y - p.y }
+      const v2 = { x: b.x - p.x, y: b.y - p.y }
+      return (Math.acos((v1.x * v2.x + v1.y * v2.y) / (Math.hypot(v1.x, v1.y) * Math.hypot(v2.x, v2.y))) * 180) / Math.PI
+    })
+    if (!angles.every((a) => a > 40 && a < 140)) continue
+    // The circle must lie on the board.
+    const k = 12
+    let inside = true
+    for (let i = 0; i < k && inside; i++) {
+      const t = (i / k) * Math.PI * 2
+      inside = insideQuad(quad, { x: circle.cx + circle.r * Math.cos(t), y: circle.cy + circle.r * Math.sin(t) })
+    }
+    if (!inside) continue
+    // Frame thickness: walk outwards from points along each edge.
+    const c = quad.reduce((a, p) => ({ x: a.x + p.x / 4, y: a.y + p.y / 4 }), { x: 0, y: 0 })
+    const maxWalk = Math.min(w, h) * 0.1
+    const thick: number[] = []
+    for (let e = 0; e < 4; e++) {
+      const a = quad[e],
+        b = quad[(e + 1) % 4]
+      const len = Math.hypot(b.x - a.x, b.y - a.y)
+      let nx = -(b.y - a.y) / len,
+        ny = (b.x - a.x) / len
+      const mx = (a.x + b.x) / 2,
+        my = (a.y + b.y) / 2
+      if (nx * (mx - c.x) + ny * (my - c.y) < 0) {
+        nx = -nx
+        ny = -ny
+      }
+      for (let s = 1; s < 20; s++) {
+        const t = s / 20
+        const px = a.x + (b.x - a.x) * t,
+          py = a.y + (b.y - a.y) * t
+        let d = 0
+        let run = 0
+        let started = false
+        for (; d < maxWalk; d++) {
+          const x = Math.round(px + nx * d),
+            y = Math.round(py + ny * d)
+          if (x < 0 || y < 0 || x >= w || y >= h) break
+          const on = ink.data[y * w + x] === 1
+          if (on) {
+            started = true
+            run++
+          } else if (started) break
+          else if (d > 4) break
+        }
+        thick.push(run)
+      }
+    }
+    thick.sort((a, b) => a - b)
+    const med = thick[thick.length >> 1]
+    const solid = thick.filter((t) => t >= minThickness * 0.6).length / thick.length
+    if (med >= minThickness && solid >= 0.75) return quad
+  }
+  return null
+}
