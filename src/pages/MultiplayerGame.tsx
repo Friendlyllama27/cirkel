@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import AnalysisFlow from '../components/AnalysisFlow'
 import Countdown from '../components/Countdown'
 import ResultsDashboard from '../components/ResultsDashboard'
@@ -10,21 +10,27 @@ import { scoreColor } from '../lib/render'
 import { gameStandings, type Standing } from '../lib/stats'
 import { store, uid, useStore } from '../lib/storage/localStore'
 import type { Attempt, MultiplayerGame as Game } from '../lib/storage/types'
+import { MAX_GAME_PLAYERS } from '../lib/storage/validate'
+import { newTournament, tournamentView, TOURNAMENT_MIN_PLAYERS } from '../lib/tournament'
+import TournamentGame from './TournamentGame'
 
 const MIN_PLAYERS = 2
-const MAX_PLAYERS = 8
-const DRAW_SECONDS = 15
+const MAX_PLAYERS = MAX_GAME_PLAYERS
 
 function Setup({ initialNames, onStart }: { initialNames?: string[]; onStart: (names: string[], rounds: number) => void }) {
   const [names, setNames] = useState<string[]>(initialNames?.length ? initialNames : ['', ''])
   const [rounds, setRounds] = useState<'1' | '2' | '3'>('1')
   const cleaned = names.map((n, i) => n.trim() || `Player ${i + 1}`)
   const dupes = new Set(cleaned.map((n) => n.toLowerCase())).size !== cleaned.length
+  const isTournament = names.length >= TOURNAMENT_MIN_PLAYERS
   return (
     <div className="mx-auto max-w-xl">
       <Card className="animate-fade-up p-6 sm:p-8">
         <h2 className="font-display text-2xl font-semibold tracking-tight">New game</h2>
-        <p className="mt-1 text-sm text-mute">2–8 players, one device. Everyone draws on their own sheet when it’s their turn.</p>
+        <p className="mt-1 text-sm text-mute">
+          2–{MAX_PLAYERS} players, one device, no time limit. Everyone draws on their own sheet when it’s their turn. With {TOURNAMENT_MIN_PLAYERS} or more players it becomes a
+          tournament.
+        </p>
         <div className="mt-6 space-y-2.5">
           {names.map((n, i) => (
             <div key={i} className="flex items-center gap-2">
@@ -50,23 +56,29 @@ function Setup({ initialNames, onStart }: { initialNames?: string[]; onStart: (n
           ))}
         </div>
         <Button variant="ghost" className="mt-3" disabled={names.length >= MAX_PLAYERS} onClick={() => setNames((xs) => [...xs, ''])}>
-          <Icon name="plus" size={18} /> Add player {names.length >= MAX_PLAYERS && '(max 8)'}
+          <Icon name="plus" size={18} /> Add player {names.length >= MAX_PLAYERS && `(max ${MAX_PLAYERS})`}
         </Button>
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6">
-          <div className="flex items-center gap-3 text-sm">
-            <span className="text-ink-2">Rounds</span>
-            <Segmented
-              value={rounds}
-              onChange={setRounds}
-              options={[
-                { value: '1', label: '1' },
-                { value: '2', label: '2' },
-                { value: '3', label: '3' },
-              ]}
-            />
-          </div>
+          {isTournament ? (
+            <div className="max-w-xs text-sm text-ink-2">
+              <b className="text-ink">Tournament</b> · group stage (2 circles each, random order), top 4 to the semifinals, then a 1 vs 1 final.
+            </div>
+          ) : (
+            <div className="flex items-center gap-3 text-sm">
+              <span className="text-ink-2">Rounds</span>
+              <Segmented
+                value={rounds}
+                onChange={setRounds}
+                options={[
+                  { value: '1', label: '1' },
+                  { value: '2', label: '2' },
+                  { value: '3', label: '3' },
+                ]}
+              />
+            </div>
+          )}
           <Button size="lg" disabled={dupes} onClick={() => onStart(cleaned, Number(rounds))}>
-            Start game <Icon name="arrow" />
+            {isTournament ? 'Start tournament' : 'Start game'} <Icon name="arrow" />
           </Button>
         </div>
         {dupes && <p className="mt-3 text-sm text-bad">Each player needs a different name.</p>}
@@ -135,30 +147,36 @@ export default function MultiplayerGame() {
   const [stage, setStage] = useState<Stage>('handoff')
   const [last, setLast] = useState<{ attempt: Attempt; result: AnalysisSuccess; playerIndex: number } | null>(null)
   const [details, setDetails] = useState(false)
-  const [timeLeft, setTimeLeft] = useState(DRAW_SECONDS)
-
-  useEffect(() => {
-    if (stage !== 'draw') return
-    setTimeLeft(DRAW_SECONDS)
-    const t = setInterval(() => setTimeLeft((x) => Math.max(0, x - 1)), 1000)
-    return () => clearInterval(t)
-  }, [stage, active?.turn.player, active?.turn.round])
 
   const start = (names: string[], rounds: number, rematchOf?: string) => {
     const players = names.map((n) => {
       const p = store.ensurePlayer(n)
       return { playerId: p.id, name: p.name }
     })
-    const g: Game = {
-      id: uid(),
-      createdAt: new Date().toISOString(),
-      players,
-      rounds,
-      attempts: players.map(() => new Array(rounds).fill(null)),
-      status: 'playing',
-      turn: { player: 0, round: 0 },
-      rematchOf,
-    }
+    const tournament = players.length >= TOURNAMENT_MIN_PLAYERS
+    const g: Game = tournament
+      ? {
+          id: uid(),
+          createdAt: new Date().toISOString(),
+          players,
+          rounds: 2,
+          attempts: [],
+          status: 'playing',
+          turn: { player: 0, round: 0 },
+          rematchOf,
+          format: 'tournament',
+          tournament: newTournament(players.length),
+        }
+      : {
+          id: uid(),
+          createdAt: new Date().toISOString(),
+          players,
+          rounds,
+          attempts: players.map(() => new Array(rounds).fill(null)),
+          status: 'playing',
+          turn: { player: 0, round: 0 },
+          rematchOf,
+        }
     store.saveGame(g)
     setViewGameId(null)
     setStage('handoff')
@@ -179,6 +197,34 @@ export default function MultiplayerGame() {
     setLast({ attempt, result: r, playerIndex: player })
     setDetails(false)
     setStage('result')
+  }
+
+  // ── Tournaments (7+ players) have their own flow
+  const current = active ?? finished
+  if (current?.format === 'tournament') {
+    return (
+      <TournamentGame
+        key={current.id}
+        game={current}
+        attempts={state.attempts}
+        onFinished={() => setViewGameId(current.id)}
+        onRematch={() =>
+          start(
+            current.players.map((p) => p.name),
+            current.rounds,
+            current.id,
+          )
+        }
+        onChangePlayers={() => {
+          setSetupNames(current.players.map((p) => p.name))
+          setViewGameId(null)
+        }}
+        onNewGame={() => {
+          setSetupNames(undefined)
+          setViewGameId(null)
+        }}
+      />
+    )
   }
 
   // ── Result of the turn just played (shown for active and just-finished games)
@@ -296,13 +342,25 @@ export default function MultiplayerGame() {
       .slice(0, 5)
     return (
       <div>
-        <PageHeader title="Play with friends" subtitle="Local multiplayer on one device. Take turns, beat the countdown and find out who draws the roundest circle." />
+        <PageHeader title="Play with friends" subtitle="Local multiplayer on one device. Take turns, no time limit, and find out who draws the roundest circle." />
         <Setup key={setupNames?.join('|') ?? 'new'} initialNames={setupNames} onStart={(n, r) => start(n, r)} />
         {recent.length > 0 && (
           <div className="mx-auto mt-8 max-w-xl">
             <h3 className="mb-2 px-1 text-sm font-medium text-mute">Recent games</h3>
             <Card className="p-2">
               {recent.map((g) => {
+                if (g.format === 'tournament') {
+                  const scores = new Map(state.attempts.map((a) => [a.id, a.score]))
+                  const v = tournamentView(g.tournament!, (id) => scores.get(id))
+                  return (
+                    <button key={g.id} onClick={() => setViewGameId(g.id)} className="flex w-full items-center justify-between rounded-2xl px-4 py-3 text-left hover:bg-paper">
+                      <span className="min-w-0 truncate">
+                        <b>{v.champion !== null ? g.players[v.champion].name : '—'}</b> <span className="text-mute">won the tournament · {g.players.length} players</span>
+                      </span>
+                      {v.final?.target != null && <ScoreBadge score={v.final.target} />}
+                    </button>
+                  )
+                }
                 const s = gameStandings(g, state.attempts)
                 return (
                   <button key={g.id} onClick={() => setViewGameId(g.id)} className="flex w-full items-center justify-between rounded-2xl px-4 py-3 text-left hover:bg-paper">
@@ -346,24 +404,16 @@ export default function MultiplayerGame() {
         <Card className="animate-fade-up px-6 py-14 text-center sm:py-20">
           <div className="text-sm font-medium uppercase tracking-[0.25em] text-mute">Pass the device to</div>
           <div className="mt-3 font-display text-5xl font-semibold tracking-tight sm:text-6xl">{player.name}</div>
-          <p className="mx-auto mt-4 max-w-sm text-ink-2">Get your pen and a blank sheet ready. When you press start, you have {DRAW_SECONDS} seconds to draw one circle.</p>
+          <p className="mx-auto mt-4 max-w-sm text-ink-2">Get your pen and a blank sheet ready, then draw one circle. There’s no time limit, so take your time.</p>
           <Button size="lg" className="mt-8" onClick={() => setStage('countdown')}>
             I’m ready <Icon name="play" />
           </Button>
         </Card>
       ) : (
         <div className="space-y-5">
-          <Card className="animate-fade-up overflow-hidden">
-            <div className="flex items-center justify-between gap-4 p-5 sm:p-6">
-              <div>
-                <div className="text-sm text-mute">{timeLeft > 0 ? 'Draw your circle now!' : 'Time’s up — pens down!'}</div>
-                <div className="font-display text-2xl font-semibold">{player.name}</div>
-              </div>
-              <div className={`tabular font-display text-5xl font-semibold ${timeLeft <= 3 ? 'text-bad' : ''}`}>{timeLeft}</div>
-            </div>
-            <div className="h-1.5 bg-paper">
-              <div className="h-full bg-ink transition-all duration-1000 ease-linear" style={{ width: `${(timeLeft / DRAW_SECONDS) * 100}%` }} />
-            </div>
+          <Card className="animate-fade-up p-5 sm:p-6">
+            <div className="text-sm text-mute">Draw your circle now. No time limit.</div>
+            <div className="font-display text-2xl font-semibold">{player.name}</div>
           </Card>
           <AnalysisFlow key={`${g.id}-${g.turn.player}-${g.turn.round}`} onResult={onResult(g)} title={`${player.name}, photograph your circle`} />
         </div>

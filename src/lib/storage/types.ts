@@ -51,6 +51,30 @@ export interface GamePlayer {
   name: string
 }
 
+/** One circle drawn in a tournament, in the order they were drawn. */
+export interface TournamentDraw {
+  stage: 'group' | 'semi1' | 'semi2' | 'final'
+  /** Index into MultiplayerGame.players. */
+  player: number
+  attemptId: string
+}
+
+/**
+ * Tournament for 7+ players: group stage (2 rounds, random order) → top 4 to
+ * semifinals (1 vs 4, 2 vs 3, one circle each) → final duel. All random
+ * choices are drawn when the tournament is created; everything else (whose
+ * turn it is, standings, winners) is derived from `draws`.
+ */
+export interface Tournament {
+  /** Random drawing order for the group stage (a permutation of player indices). */
+  groupOrder: number[]
+  /** Per semifinal: 0 = the higher seed draws first, 1 = the lower seed draws first. */
+  semiStarters: [0 | 1, 0 | 1]
+  /** 0 = the winner of semifinal 1 starts the final, 1 = the winner of semifinal 2 starts. */
+  finalStarter: 0 | 1
+  draws: TournamentDraw[]
+}
+
 export interface MultiplayerGame {
   id: string
   createdAt: string
@@ -62,6 +86,9 @@ export interface MultiplayerGame {
   /** Whose turn: player index and round. */
   turn: { player: number; round: number }
   rematchOf?: string
+  /** 'tournament' games use `tournament` instead of `rounds`/`attempts`/`turn`. Missing = classic. */
+  format?: 'classic' | 'tournament'
+  tournament?: Tournament
 }
 
 export interface StoreState {
