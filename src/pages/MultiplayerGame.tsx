@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import AnalysisFlow from '../components/AnalysisFlow'
 import Countdown from '../components/Countdown'
 import ResultsDashboard from '../components/ResultsDashboard'
@@ -10,21 +10,27 @@ import { scoreColor } from '../lib/render'
 import { gameStandings, type Standing } from '../lib/stats'
 import { store, uid, useStore } from '../lib/storage/localStore'
 import type { Attempt, MultiplayerGame as Game } from '../lib/storage/types'
+import { MAX_GAME_PLAYERS } from '../lib/storage/validate'
+import { classicFinal, FINAL_MIN_PLAYERS, newTournament, randomInt, tournamentView, TOURNAMENT_MIN_PLAYERS, type FinalState } from '../lib/tournament'
+import TournamentGame, { FinalLog } from './TournamentGame'
 
 const MIN_PLAYERS = 2
-const MAX_PLAYERS = 8
-const DRAW_SECONDS = 15
+const MAX_PLAYERS = MAX_GAME_PLAYERS
 
 function Setup({ initialNames, onStart }: { initialNames?: string[]; onStart: (names: string[], rounds: number) => void }) {
   const [names, setNames] = useState<string[]>(initialNames?.length ? initialNames : ['', ''])
   const [rounds, setRounds] = useState<'1' | '2' | '3'>('1')
   const cleaned = names.map((n, i) => n.trim() || `Player ${i + 1}`)
   const dupes = new Set(cleaned.map((n) => n.toLowerCase())).size !== cleaned.length
+  const isTournament = names.length >= TOURNAMENT_MIN_PLAYERS
   return (
     <div className="mx-auto max-w-xl">
       <Card className="animate-fade-up p-6 sm:p-8">
         <h2 className="font-display text-2xl font-semibold tracking-tight">New game</h2>
-        <p className="mt-1 text-sm text-mute">2–8 players, one device. Everyone draws on their own sheet when it’s their turn.</p>
+        <p className="mt-1 text-sm text-mute">
+          2–{MAX_PLAYERS} players, one device, no time limit. Everyone draws on their own sheet when it’s their turn. With {TOURNAMENT_MIN_PLAYERS} or more players it becomes a
+          tournament.
+        </p>
         <div className="mt-6 space-y-2.5">
           {names.map((n, i) => (
             <div key={i} className="flex items-center gap-2">
@@ -50,23 +56,30 @@ function Setup({ initialNames, onStart }: { initialNames?: string[]; onStart: (n
           ))}
         </div>
         <Button variant="ghost" className="mt-3" disabled={names.length >= MAX_PLAYERS} onClick={() => setNames((xs) => [...xs, ''])}>
-          <Icon name="plus" size={18} /> Add player {names.length >= MAX_PLAYERS && '(max 8)'}
+          <Icon name="plus" size={18} /> Add player {names.length >= MAX_PLAYERS && `(max ${MAX_PLAYERS})`}
         </Button>
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6">
-          <div className="flex items-center gap-3 text-sm">
-            <span className="text-ink-2">Rounds</span>
-            <Segmented
-              value={rounds}
-              onChange={setRounds}
-              options={[
-                { value: '1', label: '1' },
-                { value: '2', label: '2' },
-                { value: '3', label: '3' },
-              ]}
-            />
-          </div>
+          {isTournament ? (
+            <div className="max-w-xs text-sm text-ink-2">
+              <b className="text-ink">Tournament</b> · group stage (2 circles each, random order), top 4 to the semifinals, then a 1 vs 1 final.
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              <span className="text-ink-2">Rounds</span>
+              <Segmented
+                value={rounds}
+                onChange={setRounds}
+                options={[
+                  { value: '1', label: '1' },
+                  { value: '2', label: '2' },
+                  { value: '3', label: '3' },
+                ]}
+              />
+              {names.length >= FINAL_MIN_PLAYERS && <span className="text-ink-2">+ final for the top 2</span>}
+            </div>
+          )}
           <Button size="lg" disabled={dupes} onClick={() => onStart(cleaned, Number(rounds))}>
-            Start game <Icon name="arrow" />
+            {isTournament ? 'Start tournament' : 'Start game'} <Icon name="arrow" />
           </Button>
         </div>
         {dupes && <p className="mt-3 text-sm text-bad">Each player needs a different name.</p>}
@@ -133,39 +146,73 @@ export default function MultiplayerGame() {
   const finished = viewGameId ? (state.games.find((g) => g.id === viewGameId) ?? null) : null
   const [setupNames, setSetupNames] = useState<string[] | undefined>()
   const [stage, setStage] = useState<Stage>('handoff')
-  const [last, setLast] = useState<{ attempt: Attempt; result: AnalysisSuccess; playerIndex: number } | null>(null)
+  const [last, setLast] = useState<{ attempt: Attempt; result: AnalysisSuccess; playerIndex: number; finalBefore: FinalState | null } | null>(null)
   const [details, setDetails] = useState(false)
-  const [timeLeft, setTimeLeft] = useState(DRAW_SECONDS)
-
-  useEffect(() => {
-    if (stage !== 'draw') return
-    setTimeLeft(DRAW_SECONDS)
-    const t = setInterval(() => setTimeLeft((x) => Math.max(0, x - 1)), 1000)
-    return () => clearInterval(t)
-  }, [stage, active?.turn.player, active?.turn.round])
 
   const start = (names: string[], rounds: number, rematchOf?: string) => {
     const players = names.map((n) => {
       const p = store.ensurePlayer(n)
       return { playerId: p.id, name: p.name }
     })
-    const g: Game = {
-      id: uid(),
-      createdAt: new Date().toISOString(),
-      players,
-      rounds,
-      attempts: players.map(() => new Array(rounds).fill(null)),
-      status: 'playing',
-      turn: { player: 0, round: 0 },
-      rematchOf,
-    }
+    const tournament = players.length >= TOURNAMENT_MIN_PLAYERS
+    const g: Game = tournament
+      ? {
+          id: uid(),
+          createdAt: new Date().toISOString(),
+          players,
+          rounds: 2,
+          attempts: [],
+          status: 'playing',
+          turn: { player: 0, round: 0 },
+          rematchOf,
+          format: 'tournament',
+          tournament: newTournament(players.length),
+        }
+      : {
+          id: uid(),
+          createdAt: new Date().toISOString(),
+          players,
+          rounds,
+          attempts: players.map(() => new Array(rounds).fill(null)),
+          status: 'playing',
+          turn: { player: 0, round: 0 },
+          rematchOf,
+          ...(players.length >= FINAL_MIN_PLAYERS ? { finalStarter: randomInt(2) as 0 | 1, finalDraws: [] } : {}),
+        }
     store.saveGame(g)
     setViewGameId(null)
     setStage('handoff')
     setLast(null)
   }
 
+  /** The top-2 final of a classic game (null until the rounds are done, or if the game has none). */
+  const finalOf = (g: Game, extra?: Attempt) => {
+    const attempts = extra ? [...state.attempts, extra] : state.attempts
+    const scores = new Map(attempts.map((a) => [a.id, a.score]))
+    return classicFinal(
+      g,
+      gameStandings(g, attempts).map((s) => s.playerIndex),
+      (id) => scores.get(id),
+    )
+  }
+
   const onResult = (g: Game) => (r: AnalysisSuccess) => {
+    const fin = finalOf(g)
+    if (fin?.next) {
+      const player = fin.next.player
+      const p = g.players[player]
+      const finalDraws = [...(g.finalDraws ?? [])]
+      const attempt = attemptFromResult(r, { id: p.playerId, name: p.name }, { mode: 'multiplayer', gameId: g.id, round: g.rounds + finalDraws.length })
+      store.addAttempt(attempt)
+      finalDraws.push({ player, attemptId: attempt.id })
+      const done = !finalOf({ ...g, finalDraws }, attempt)?.next
+      store.saveGame({ ...g, finalDraws, status: done ? 'finished' : 'playing' })
+      if (done) setViewGameId(g.id)
+      setLast({ attempt, result: r, playerIndex: player, finalBefore: fin.final })
+      setDetails(false)
+      setStage('result')
+      return
+    }
     const { player, round } = g.turn
     const p = g.players[player]
     const attempt = attemptFromResult(r, { id: p.playerId, name: p.name }, { mode: 'multiplayer', gameId: g.id, round })
@@ -173,12 +220,41 @@ export default function MultiplayerGame() {
     const attempts = g.attempts.map((row, i) => (i === player ? row.map((x, j) => (j === round ? attempt.id : x)) : row))
     let next = { player: player + 1, round }
     if (next.player >= g.players.length) next = { player: 0, round: round + 1 }
-    const done = next.round >= g.rounds
-    store.saveGame({ ...g, attempts, turn: done ? g.turn : next, status: done ? 'finished' : 'playing' })
+    const roundsDone = next.round >= g.rounds
+    const done = roundsDone && g.finalStarter === undefined
+    store.saveGame({ ...g, attempts, turn: roundsDone ? g.turn : next, status: done ? 'finished' : 'playing' })
     if (done) setViewGameId(g.id)
-    setLast({ attempt, result: r, playerIndex: player })
+    setLast({ attempt, result: r, playerIndex: player, finalBefore: null })
     setDetails(false)
     setStage('result')
+  }
+
+  // ── Tournaments (7+ players) have their own flow
+  const current = active ?? finished
+  if (current?.format === 'tournament') {
+    return (
+      <TournamentGame
+        key={current.id}
+        game={current}
+        attempts={state.attempts}
+        onFinished={() => setViewGameId(current.id)}
+        onRematch={() =>
+          start(
+            current.players.map((p) => p.name),
+            current.rounds,
+            current.id,
+          )
+        }
+        onChangePlayers={() => {
+          setSetupNames(current.players.map((p) => p.name))
+          setViewGameId(null)
+        }}
+        onNewGame={() => {
+          setSetupNames(undefined)
+          setViewGameId(null)
+        }}
+      />
+    )
   }
 
   // ── Result of the turn just played (shown for active and just-finished games)
@@ -186,7 +262,9 @@ export default function MultiplayerGame() {
   if (stage === 'result' && last && resultGame) {
     const standings = gameStandings(resultGame, state.attempts)
     const isOver = resultGame.status === 'finished'
-    const nextName = !isOver ? resultGame.players[resultGame.turn.player].name : null
+    const fin = finalOf(resultGame)
+    const nextName = isOver ? null : resultGame.players[fin?.next ? fin.next.player : resultGame.turn.player].name
+    const outcome = fin ? finalOutcome(resultGame.players, last.finalBefore, fin.final, fin.next) : null
     return (
       <div className="space-y-6">
         <Card className="animate-fade-up p-6 sm:p-10">
@@ -202,6 +280,12 @@ export default function MultiplayerGame() {
               <p className="mt-2 text-ink-2">
                 RMS deviation {last.attempt.metrics.rmsDeviationPct.toFixed(2)}% · ellipticity {last.attempt.metrics.ellipticityPct.toFixed(1)}%
               </p>
+              {outcome && (
+                <div className="mt-4 rounded-2xl bg-paper px-4 py-3">
+                  <div className="font-display text-xl font-semibold">{outcome.title}</div>
+                  <div className="text-sm text-ink-2">{outcome.body}</div>
+                </div>
+              )}
               <div className="mt-6 flex flex-wrap justify-center gap-3 md:justify-start">
                 {isOver ? (
                   <Button size="lg" onClick={() => setStage('handoff')}>
@@ -227,9 +311,14 @@ export default function MultiplayerGame() {
             animate={false}
           />
         )}
+        {fin && (
+          <Card className="p-5 sm:p-6">
+            <FinalLog players={resultGame.players} final={fin.final} />
+          </Card>
+        )}
         <Card className="p-5 sm:p-6">
           <h3 className="mb-1 font-display text-lg font-semibold">Standings</h3>
-          <StandingsTable standings={standings} rounds={resultGame.rounds} highlight={last.playerIndex} />
+          <StandingsTable standings={standings} rounds={resultGame.rounds} highlight={last.finalBefore ? undefined : last.playerIndex} />
         </Card>
       </div>
     )
@@ -238,14 +327,42 @@ export default function MultiplayerGame() {
   // ── Final leaderboard
   if (!active && finished) {
     const standings = gameStandings(finished, state.attempts)
+    const fin = finalOf(finished)
+    const champion = fin?.final.winner ?? null
+    const rounds = `${finished.rounds} round${finished.rounds > 1 ? 's' : ''}`
     return (
       <div>
-        <PageHeader title="Final results" subtitle={`${finished.players.length} players · ${finished.rounds} round${finished.rounds > 1 ? 's' : ''} · ranked by average score`} />
-        <Card className="mb-6 overflow-hidden px-4 pt-10 sm:px-10">
-          <div className="mb-2 text-center text-sm font-medium uppercase tracking-widest text-mute">Winner</div>
-          <div className="mb-8 text-center font-display text-4xl font-semibold tracking-tight sm:text-5xl">{standings[0].name}</div>
-          <Podium standings={standings} />
-        </Card>
+        <PageHeader
+          title="Final results"
+          subtitle={
+            champion !== null
+              ? `${finished.players.length} players · ${rounds}, then a final for the top 2`
+              : `${finished.players.length} players · ${rounds} · ranked by average score`
+          }
+        />
+        {fin && champion !== null ? (
+          <div className="mb-6 grid gap-6 md:grid-cols-[1fr_minmax(0,22rem)]">
+            <Card className="flex flex-col items-center justify-center px-4 py-10 text-center">
+              <div className="text-sm font-medium uppercase tracking-widest text-mute">Winner</div>
+              <div className="mt-2 font-display text-4xl font-semibold tracking-tight sm:text-5xl">{finished.players[champion].name}</div>
+              <div className="mt-2 text-ink-2">
+                Won the final against {finished.players[fin.final.order[0] === champion ? fin.final.order[1] : fin.final.order[0]].name} with{' '}
+                <span className="tabular font-semibold" style={{ color: scoreColor(fin.final.target!) }}>
+                  {fin.final.target!.toFixed(1)}
+                </span>
+              </div>
+            </Card>
+            <Card className="p-5 sm:p-6">
+              <FinalLog players={finished.players} final={fin.final} />
+            </Card>
+          </div>
+        ) : (
+          <Card className="mb-6 overflow-hidden px-4 pt-10 sm:px-10">
+            <div className="mb-2 text-center text-sm font-medium uppercase tracking-widest text-mute">Winner</div>
+            <div className="mb-8 text-center font-display text-4xl font-semibold tracking-tight sm:text-5xl">{standings[0].name}</div>
+            <Podium standings={standings} />
+          </Card>
+        )}
         <Card className="mb-6 p-5 sm:p-6">
           <h3 className="mb-1 font-display text-lg font-semibold">Leaderboard</h3>
           <StandingsTable standings={standings} rounds={finished.rounds} />
@@ -296,14 +413,36 @@ export default function MultiplayerGame() {
       .slice(0, 5)
     return (
       <div>
-        <PageHeader title="Play with friends" subtitle="Local multiplayer on one device. Take turns, beat the countdown and find out who draws the roundest circle." />
+        <PageHeader title="Play with friends" subtitle="Local multiplayer on one device. Take turns, no time limit, and find out who draws the roundest circle." />
         <Setup key={setupNames?.join('|') ?? 'new'} initialNames={setupNames} onStart={(n, r) => start(n, r)} />
         {recent.length > 0 && (
           <div className="mx-auto mt-8 max-w-xl">
             <h3 className="mb-2 px-1 text-sm font-medium text-mute">Recent games</h3>
             <Card className="p-2">
               {recent.map((g) => {
+                if (g.format === 'tournament') {
+                  const scores = new Map(state.attempts.map((a) => [a.id, a.score]))
+                  const v = tournamentView(g.tournament!, (id) => scores.get(id))
+                  return (
+                    <button key={g.id} onClick={() => setViewGameId(g.id)} className="flex w-full items-center justify-between rounded-2xl px-4 py-3 text-left hover:bg-paper">
+                      <span className="min-w-0 truncate">
+                        <b>{v.champion !== null ? g.players[v.champion].name : '—'}</b> <span className="text-mute">won the tournament · {g.players.length} players</span>
+                      </span>
+                      {v.final?.target != null && <ScoreBadge score={v.final.target} />}
+                    </button>
+                  )
+                }
                 const s = gameStandings(g, state.attempts)
+                const champ = finalOf(g)?.final
+                if (champ?.winner != null)
+                  return (
+                    <button key={g.id} onClick={() => setViewGameId(g.id)} className="flex w-full items-center justify-between rounded-2xl px-4 py-3 text-left hover:bg-paper">
+                      <span className="min-w-0 truncate">
+                        <b>{g.players[champ.winner].name}</b> <span className="text-mute">won the final · {g.players.map((p) => p.name).join(', ')}</span>
+                      </span>
+                      <ScoreBadge score={champ.target!} />
+                    </button>
+                  )
                 return (
                   <button key={g.id} onClick={() => setViewGameId(g.id)} className="flex w-full items-center justify-between rounded-2xl px-4 py-3 text-left hover:bg-paper">
                     <span className="min-w-0 truncate">
@@ -322,14 +461,18 @@ export default function MultiplayerGame() {
 
   // ── Active game turn
   const g = active
-  const player = g.players[g.turn.player]
+  const fin = finalOf(g)
+  const finalTurn = fin?.next ?? null
+  const player = g.players[finalTurn ? finalTurn.player : g.turn.player]
   const standings = gameStandings(g, state.attempts)
   return (
     <div>
       {stage === 'countdown' && <Countdown name={player.name} onDone={() => setStage('draw')} />}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="text-sm text-mute">
-          Round {g.turn.round + 1} of {g.rounds} · Turn {g.turn.player + 1} of {g.players.length}
+          {finalTurn
+            ? `Final · ${g.players[fin!.final.order[0]].name} vs ${g.players[fin!.final.order[1]].name}`
+            : `Round ${g.turn.round + 1} of ${g.rounds} · Turn ${g.turn.player + 1} of ${g.players.length}`}
         </div>
         <Button
           variant="ghost"
@@ -344,35 +487,67 @@ export default function MultiplayerGame() {
 
       {stage === 'handoff' || stage === 'countdown' ? (
         <Card className="animate-fade-up px-6 py-14 text-center sm:py-20">
-          <div className="text-sm font-medium uppercase tracking-[0.25em] text-mute">Pass the device to</div>
+          <div className="text-sm font-medium uppercase tracking-[0.25em] text-mute">{finalTurn ? 'Final · ' : ''}Pass the device to</div>
           <div className="mt-3 font-display text-5xl font-semibold tracking-tight sm:text-6xl">{player.name}</div>
-          <p className="mx-auto mt-4 max-w-sm text-ink-2">Get your pen and a blank sheet ready. When you press start, you have {DRAW_SECONDS} seconds to draw one circle.</p>
+          <p className="mx-auto mt-4 max-w-md text-ink-2">
+            {finalTurn ? finalBrief(g.players, fin!.final, finalTurn) : 'Get your pen and a blank sheet ready, then draw one circle. There’s no time limit, so take your time.'}
+          </p>
           <Button size="lg" className="mt-8" onClick={() => setStage('countdown')}>
             I’m ready <Icon name="play" />
           </Button>
         </Card>
       ) : (
         <div className="space-y-5">
-          <Card className="animate-fade-up overflow-hidden">
-            <div className="flex items-center justify-between gap-4 p-5 sm:p-6">
-              <div>
-                <div className="text-sm text-mute">{timeLeft > 0 ? 'Draw your circle now!' : 'Time’s up — pens down!'}</div>
-                <div className="font-display text-2xl font-semibold">{player.name}</div>
+          <Card className="animate-fade-up p-5 sm:p-6">
+            <div className="text-sm text-mute">Draw your circle now. No time limit.</div>
+            <div className="font-display text-2xl font-semibold">{player.name}</div>
+            {finalTurn?.toBeat !== undefined && (
+              <div className="mt-1 text-sm text-ink-2">
+                Score to beat: <b className="tabular">{finalTurn.toBeat.toFixed(1)}</b>
               </div>
-              <div className={`tabular font-display text-5xl font-semibold ${timeLeft <= 3 ? 'text-bad' : ''}`}>{timeLeft}</div>
-            </div>
-            <div className="h-1.5 bg-paper">
-              <div className="h-full bg-ink transition-all duration-1000 ease-linear" style={{ width: `${(timeLeft / DRAW_SECONDS) * 100}%` }} />
-            </div>
+            )}
           </Card>
-          <AnalysisFlow key={`${g.id}-${g.turn.player}-${g.turn.round}`} onResult={onResult(g)} title={`${player.name}, photograph your circle`} />
+          <AnalysisFlow key={`${g.id}-${g.turn.player}-${g.turn.round}-${g.finalDraws?.length ?? 0}`} onResult={onResult(g)} title={`${player.name}, photograph your circle`} />
         </div>
       )}
 
+      {fin && (
+        <Card className="mt-6 p-5 sm:p-6">
+          <FinalLog players={g.players} final={fin.final} />
+        </Card>
+      )}
       <Card className="mt-6 p-5 sm:p-6">
         <h3 className="mb-1 font-display text-lg font-semibold">Standings</h3>
+        {g.finalStarter !== undefined && !fin && <p className="mb-2 text-xs text-mute">The top 2 after the rounds play a final.</p>}
         <StandingsTable standings={standings} rounds={g.rounds} />
       </Card>
     </div>
   )
+}
+
+type Players = Game['players']
+
+function finalBrief(players: Players, f: FinalState, t: { player: number; opponent?: number; toBeat?: number }) {
+  const name = (i: number) => players[i].name
+  if (f.draws.length === 0) return `The top 2 meet in the final. The draw decided that ${name(t.player)} starts. One circle each to begin, no time limit.`
+  if (f.draws.length === 1) return `${name(t.opponent!)} drew ${t.toBeat!.toFixed(1)}. Now it’s your circle.`
+  return `${name(t.opponent!)} leads with ${t.toBeat!.toFixed(1)}. Beat it to take the lead, otherwise ${name(t.opponent!)} wins the final.`
+}
+
+/** What just happened in (or before) the final, shown after a circle. */
+function finalOutcome(players: Players, before: FinalState | null, after: FinalState, next: { player: number; toBeat?: number } | null) {
+  const name = (i: number) => players[i].name
+  if (!before)
+    return {
+      title: `Final: ${name(after.order[0])} vs ${name(after.order[1])}`,
+      body: `The top 2 after the rounds meet in the final. ${name(after.order[0])} starts (random draw).`,
+    }
+  if (!next) {
+    const loser = after.order[0] === after.winner ? after.order[1] : after.order[0]
+    return { title: `${name(after.winner!)} wins the final!`, body: `${name(loser)} couldn’t beat ${after.target!.toFixed(1)}.` }
+  }
+  const lastDraw = after.draws[after.draws.length - 1]
+  if (lastDraw.outcome === 'takes-lead') return { title: `${name(lastDraw.player)} takes the lead!`, body: `${name(next.player)} now has to beat ${next.toBeat!.toFixed(1)}.` }
+  if (after.draws.length === 2) return { title: `${name(after.leader!)} leads`, body: `${name(next.player)} gets another chance to beat ${next.toBeat!.toFixed(1)}.` }
+  return null
 }
