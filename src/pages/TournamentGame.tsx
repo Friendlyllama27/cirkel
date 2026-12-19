@@ -9,7 +9,7 @@ import type { AnalysisSuccess } from '../lib/pipeline'
 import { scoreColor } from '../lib/render'
 import { store } from '../lib/storage/localStore'
 import type { Attempt, MultiplayerGame as Game } from '../lib/storage/types'
-import { GROUP_ROUNDS, STAGE_LABEL, tournamentView, type Match, type TournamentView, type Turn } from '../lib/tournament'
+import { GROUP_ROUNDS, STAGE_LABEL, tournamentView, type FinalState, type Match, type TournamentView, type Turn } from '../lib/tournament'
 
 type Stage = 'handoff' | 'countdown' | 'draw' | 'result'
 
@@ -118,19 +118,18 @@ function MatchCard({ game, match }: { game: Game; match: Match }) {
   )
 }
 
-function FinalLog({ game, view }: { game: Game; view: TournamentView }) {
-  const f = view.final!
+export function FinalLog({ players, final: f }: { players: Game['players']; final: FinalState }) {
   const label = { opening: 'Opening circle', leads: 'Opening circle · leads', 'takes-lead': 'Beat it · takes the lead', fails: 'Didn’t beat it' }
   return (
     <div className="rounded-2xl border border-line/70 p-3">
       <div className="mb-1 text-xs font-medium uppercase tracking-wider text-mute">Final</div>
-      {f.draws.length === 0 && <p className="py-1 text-sm text-mute">{game.players[f.order[0]].name} starts (random draw).</p>}
+      {f.draws.length === 0 && <p className="py-1 text-sm text-mute">{players[f.order[0]].name} starts (random draw).</p>}
       <ol className="space-y-1">
         {f.draws.map((d, k) => (
           <li key={k} className="flex items-center gap-2 text-sm">
             <span className="w-5 text-xs text-mute">{k + 1}.</span>
             <span className="min-w-0 flex-1 truncate">
-              <b className="font-medium">{game.players[d.player].name}</b> <span className="text-mute">· {label[d.outcome]}</span>
+              <b className="font-medium">{players[d.player].name}</b> <span className="text-mute">· {label[d.outcome]}</span>
             </span>
             <span className="tabular" style={{ color: scoreColor(d.score) }}>
               {fmt(d.score)}
@@ -161,7 +160,7 @@ function Board({ game, view, highlight }: { game: Game; view: TournamentView; hi
           <p className="text-sm text-mute">Semifinals: #1 vs #4 and #2 vs #3 after the group stage. One circle each.</p>
         )}
         {view.final ? (
-          <FinalLog game={game} view={view} />
+          <FinalLog players={game.players} final={view.final} />
         ) : (
           <p className="text-sm text-mute">Final: 1 vs 1. The worse circle gets another chance until someone can’t beat the leading circle.</p>
         )}

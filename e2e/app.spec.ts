@@ -83,9 +83,31 @@ test('multiplayer: three players, ranking, rematch', async ({ page }) => {
     await upload(page, files[i])
     await expect(page.getByText('Standings')).toBeVisible({ timeout: 30_000 })
     if (i < 2) await page.getByRole('button', { name: `Next: ${names[i + 1]}` }).click()
-    else await page.getByRole('button', { name: 'See final results' }).click()
   }
+  // Rounds done: Alice and Bob (top 2) meet in the final, Cleo is out.
+  await expect(page.getByText(/^Final: (Alice vs Bob|Bob vs Alice)$/)).toBeVisible()
+  const fileOf: Record<string, string> = { Alice: files[0], Bob: files[1] }
+  let finalCircles = 0
+  for (;;) {
+    const next = page.getByRole('button', { name: /^Next: |See final results/ })
+    if ((await next.innerText()).includes('See final results')) {
+      await next.click()
+      break
+    }
+    await next.click()
+    const who = (await page.locator('.font-display.text-5xl').innerText()).trim()
+    expect(who).not.toBe('Cleo')
+    await page.getByRole('button', { name: 'I’m ready' }).click()
+    await expect(page.getByText('Draw your circle now')).toBeVisible({ timeout: 10_000 })
+    if (finalCircles === 2) await page.screenshot({ path: `test-output/mp-final-turn-${test.info().project.name}.png`, fullPage: true })
+    await upload(page, fileOf[who])
+    await expect(page.getByRole('button', { name: /^Next: |See final results/ })).toBeVisible({ timeout: 30_000 })
+    finalCircles++
+  }
+  // Both draw once; Bob's circle is worse and his second try doesn't beat Alice's.
+  expect(finalCircles).toBe(3)
   await expect(page.getByRole('heading', { name: 'Final results' })).toBeVisible()
+  await expect(page.getByText(/Won the final against Bob/)).toBeVisible()
   await expect(page.locator('.font-display.text-4xl', { hasText: 'Alice' })).toBeVisible()
   await page.waitForTimeout(1200)
   await page.screenshot({ path: `test-output/mp-final-${test.info().project.name}.png`, fullPage: true })
@@ -93,7 +115,7 @@ test('multiplayer: three players, ranking, rematch', async ({ page }) => {
   await expect(page.getByText('Pass the device to')).toBeVisible()
   await expect(page.getByText('Alice', { exact: true }).first()).toBeVisible()
   await page.goto('/#/leaderboard')
-  await expect(page.locator('main li')).toHaveCount(3)
+  await expect(page.locator('main li')).toHaveCount(6) // 3 round circles + 3 final circles
 })
 
 test('multiplayer: 7 players play a tournament (group stage, semifinals, final)', async ({ page }) => {

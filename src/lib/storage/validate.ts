@@ -121,7 +121,19 @@ function game(v: unknown): MultiplayerGame | null {
     status: v.status,
     turn: { player: t.player, round: t.round },
     rematchOf: isStr(v.rematchOf, 64) ? v.rematchOf : undefined,
+    ...classicFinal(v, players.length),
   }
+}
+
+function classicFinal(v: Record<string, unknown>, n: number): Pick<MultiplayerGame, 'finalStarter' | 'finalDraws'> {
+  if (!isBit(v.finalStarter)) return {}
+  const draws = Array.isArray(v.finalDraws) && v.finalDraws.length <= 1000 ? v.finalDraws : []
+  const finalDraws: { player: number; attemptId: string }[] = []
+  for (const d of draws) {
+    if (!isObj(d) || !isIndex(d.player, n) || !isStr(d.attemptId, 64)) break
+    finalDraws.push({ player: d.player, attemptId: d.attemptId })
+  }
+  return { finalStarter: v.finalStarter, finalDraws }
 }
 
 /** Returns a valid state, or null if the data is unusable as a whole. */

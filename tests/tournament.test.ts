@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Tournament } from '../src/lib/storage/types'
 import { validateState } from '../src/lib/storage/validate'
-import { newTournament, shuffle, tournamentView } from '../src/lib/tournament'
+import { classicFinal, newTournament, shuffle, tournamentView } from '../src/lib/tournament'
 
 /** Plays a tournament by feeding each requested turn a score from `pick`. */
 function play(t: Tournament, pick: (turn: NonNullable<ReturnType<typeof tournamentView>['next']>, k: number) => number, maxDraws = 200) {
@@ -146,5 +146,56 @@ describe('tournament', () => {
     const v = validateState({ ...base, games: [ok, ...bad] })!
     expect(v.games.map((g) => g.id)).toEqual(['g1'])
     expect(v.games[0].tournament!.draws).toHaveLength(1)
+  })
+})
+
+describe('classic game final (3–6 players)', () => {
+  const game = (finalStarter: 0 | 1 | undefined, filled = true) => ({
+    id: 'g',
+    createdAt: '2026-12-19T00:00:00Z',
+    players: ['A', 'B', 'C'].map((n) => ({ playerId: n, name: n })),
+    rounds: 1,
+    attempts: [[filled ? 'a' : null], ['b'], ['c']],
+    status: 'playing' as const,
+    turn: { player: 0, round: 0 },
+    finalStarter,
+    finalDraws: [] as { player: number; attemptId: string }[],
+  })
+
+  it('starts only after the rounds, between the top 2, with the drawn starter', () => {
+    expect(classicFinal(game(0, false), [2, 1, 0], () => 50)).toBeNull()
+    expect(classicFinal(game(undefined), [2, 1, 0], () => 50)).toBeNull()
+    expect(classicFinal(game(0), [2, 1, 0], () => 50)!.next).toMatchObject({ player: 2, opponent: 1 })
+    expect(classicFinal(game(1), [2, 1, 0], () => 50)!.next).toMatchObject({ player: 1, opponent: 2 })
+  })
+
+  it('plays the challenge final to the end', () => {
+    const g = game(0)
+    const scores: Record<string, number> = { f1: 60, f2: 70, f3: 75, f4: 74 }
+    g.finalDraws = [
+      { player: 2, attemptId: 'f1' },
+      { player: 1, attemptId: 'f2' },
+      { player: 2, attemptId: 'f3' },
+    ]
+    expect(classicFinal(g, [2, 1, 0], (id) => scores[id])!.next).toMatchObject({ player: 1, toBeat: 75 })
+    g.finalDraws.push({ player: 1, attemptId: 'f4' })
+    const done = classicFinal(g, [2, 1, 0], (id) => scores[id])!
+    expect(done.next).toBeNull()
+    expect(done.final.winner).toBe(2)
+  })
+
+  it('stored final data is validated', () => {
+    const base = { version: 1, meId: 'me', players: [{ id: 'me', name: 'You', createdAt: new Date().toISOString() }], attempts: [] }
+    const g = {
+      ...game(1),
+      finalDraws: [
+        { player: 0, attemptId: 'x' },
+        { player: 9, attemptId: 'y' },
+      ],
+    }
+    const v = validateState({ ...base, games: [g, { ...g, id: 'g2', finalStarter: 5 }] })!
+    expect(v.games[0].finalStarter).toBe(1)
+    expect(v.games[0].finalDraws).toEqual([{ player: 0, attemptId: 'x' }])
+    expect(v.games[1].finalStarter).toBeUndefined()
   })
 })

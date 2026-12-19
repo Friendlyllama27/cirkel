@@ -11,11 +11,13 @@
  *   do, the other player has to beat that one, and so on. The first player
  *   who fails to beat the leading circle loses.
  */
-import type { Tournament, TournamentDraw } from './storage/types'
+import type { MultiplayerGame, Tournament, TournamentDraw } from './storage/types'
 
 export const TOURNAMENT_MIN_PLAYERS = 7
 export const GROUP_ROUNDS = 2
 export const SEMIFINALISTS = 4
+/** Classic games with this many players (up to TOURNAMENT_MIN_PLAYERS - 1) end with a final between the top 2. */
+export const FINAL_MIN_PLAYERS = 3
 
 export type Stage = TournamentDraw['stage']
 
@@ -178,27 +180,53 @@ export function tournamentView(t: Tournament, scoreOf: (attemptId: string) => nu
   // ── Final
   const finalists: [number, number] = [semis[0].winner!, semis[1].winner!]
   const order: [number, number] = t.finalStarter === 0 ? finalists : [finalists[1], finalists[0]]
-  const final: FinalState = { order, draws: [], leader: null, target: null, winner: null }
-  const other = (p: number) => (p === order[0] ? order[1] : order[0])
-  const finalView = (next: Turn | null): TournamentView => ({
+  const rest: FinalDrawInput[] = []
+  for (const d of t.draws.slice(i)) {
+    if (d.stage !== 'final') break
+    rest.push(d)
+  }
+  const { final, next } = finalDuel(order, rest, score)
+  return {
     phase: next ? 'final' : 'done',
     group,
     semis,
     final,
     next,
     champion: final.winner,
-    runnerUp: final.winner === null ? null : other(final.winner),
-  })
+    runnerUp: final.winner === null ? null : order[0] === final.winner ? order[1] : order[0],
+  }
+}
+
+export interface FinalDrawInput {
+  player: number
+  attemptId: string
+}
+
+/**
+ * 1 vs 1 final. Both players draw one circle (order[0] first). The player
+ * with the worse circle then has to beat the other's circle; if they do,
+ * the roles swap, until someone fails. Equal score = not beaten (on an
+ * opening tie the first drawer leads). Draws that don't follow the
+ * sequence, and anything after them, are ignored.
+ */
+export function finalDuel(order: [number, number], draws: FinalDrawInput[], score: (attemptId: string) => number): { final: FinalState; next: Turn | null } {
+  const final: FinalState = { order, draws: [], leader: null, target: null, winner: null }
+  const other = (p: number) => (p === order[0] ? order[1] : order[0])
+  let i = 0
+  const take = (player: number) => {
+    const d = draws[i]
+    if (!d || d.player !== player) return null
+    i++
+    return d
+  }
 
   // Opening circles: both players draw once.
   for (const player of order) {
-    const d = take('final', player)
-    if (!d) return finalView({ stage: 'final', player, opponent: other(player), toBeat: final.draws[0]?.score })
+    const d = take(player)
+    if (!d) return { final, next: { stage: 'final', player, opponent: other(player), toBeat: final.draws[0]?.score } }
     final.draws.push({ player, score: score(d.attemptId), attemptId: d.attemptId, outcome: 'opening' })
   }
   const [o1, o2] = final.draws
-  // The worse circle has to beat the better one. On a tie the first drawer
-  // leads, so the second drawer gets the chance to beat it.
   final.leader = o2.score > o1.score ? o2.player : o1.player
   final.target = Math.max(o1.score, o2.score)
   final.draws[final.leader === o1.player ? 0 : 1].outcome = 'leads'
@@ -206,8 +234,8 @@ export function tournamentView(t: Tournament, scoreOf: (attemptId: string) => nu
   // Challenges until someone fails to beat the leading circle.
   for (;;) {
     const challenger = other(final.leader)
-    const d = take('final', challenger)
-    if (!d) return finalView({ stage: 'final', player: challenger, opponent: final.leader, toBeat: final.target })
+    const d = take(challenger)
+    if (!d) return { final, next: { stage: 'final', player: challenger, opponent: final.leader, toBeat: final.target } }
     const s = score(d.attemptId)
     if (s > final.target) {
       final.draws.push({ player: challenger, score: s, attemptId: d.attemptId, outcome: 'takes-lead' })
@@ -216,9 +244,20 @@ export function tournamentView(t: Tournament, scoreOf: (attemptId: string) => nu
     } else {
       final.draws.push({ player: challenger, score: s, attemptId: d.attemptId, outcome: 'fails' })
       final.winner = final.leader
-      return finalView(null)
+      return { final, next: null }
     }
   }
+}
+
+/**
+ * The top-2 final of a classic game, or null if the game has no final or
+ * the regular rounds aren't finished. `ranking` = player indices, best first.
+ */
+export function classicFinal(game: MultiplayerGame, ranking: number[], scoreOf: (attemptId: string) => number | null | undefined) {
+  if (game.format === 'tournament' || game.finalStarter === undefined || ranking.length < 2) return null
+  if (!game.attempts.every((row) => row.every((x) => x !== null))) return null
+  const order: [number, number] = game.finalStarter === 0 ? [ranking[0], ranking[1]] : [ranking[1], ranking[0]]
+  return finalDuel(order, game.finalDraws ?? [], (id) => scoreOf(id) ?? 0)
 }
 
 function sortedScores(r: GroupRow): [number, number] {

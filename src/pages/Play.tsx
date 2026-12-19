@@ -35,7 +35,7 @@ export default function Play() {
           to="/multiplayer"
           icon="multi"
           title="Local multiplayer"
-          body="2–12 players on one device, no time limit. With 7 or more players it becomes a tournament: group stage, semifinals and a final."
+          body="2–12 players on one device, no time limit. With 3–6 players the top 2 meet in a final; with 7 or more it becomes a tournament with group stage, semifinals and a final."
           cta="Play with friends"
         />
       </div>

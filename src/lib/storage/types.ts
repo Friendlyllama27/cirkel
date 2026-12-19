@@ -89,6 +89,14 @@ export interface MultiplayerGame {
   /** 'tournament' games use `tournament` instead of `rounds`/`attempts`/`turn`. Missing = classic. */
   format?: 'classic' | 'tournament'
   tournament?: Tournament
+  /**
+   * Classic games with 3–6 players end with a final between the top 2.
+   * 0 = the #1 after the rounds starts the final, 1 = the #2 starts (random).
+   * Missing = no final (2 players, or games from before finals existed).
+   */
+  finalStarter?: 0 | 1
+  /** Circles drawn in that final, in order. */
+  finalDraws?: { player: number; attemptId: string }[]
 }
 
 export interface StoreState {
