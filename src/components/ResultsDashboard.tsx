@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { CircleMeasurements } from '../lib/analysis/circleAnalyzer'
-import { calculateScore, SCORE_PARAMS } from '../lib/analysis/scoreCalculator'
+import { calculateScore, ratingLabel, SCORE_PARAMS } from '../lib/analysis/scoreCalculator'
 import { COLORS, DEVIATION_BANDS, drawOverlay, imageToCanvas, scoreColor } from '../lib/render'
 import type { Attempt } from '../lib/storage/types'
 import type { RGBAImage } from '../lib/vision/imageOps'
@@ -8,11 +8,11 @@ import { DeviationPlot, RadialChart, ScoreDial, type ProfilePoint } from './char
 import { Card, Icon, Segmented } from './ui'
 
 const VERDICT: Record<string, string> = {
-  Excellent: 'Remarkably close to a perfect circle.',
-  Great: 'A very round circle. Only small imperfections.',
-  Good: 'Clearly a circle, with some visible deviations.',
-  Average: 'Recognisably round, but noticeably uneven.',
-  Poor: 'Quite far from round. Practice makes perfect!',
+  Excellent: 'Anmärkningsvärt nära en perfekt cirkel.',
+  Great: 'En väldigt rund cirkel. Bara små brister.',
+  Good: 'Tydligt en cirkel, med några synliga avvikelser.',
+  Average: 'Igenkännbart rund, men märkbart ojämn.',
+  Poor: 'Ganska långt från rund. Övning ger färdighet!',
 }
 
 /** Photo with the detected outline and the ideal fitted circle. */
@@ -42,19 +42,19 @@ function DetectionView({ image, m }: { image: RGBAImage; m: CircleMeasurements }
   return (
     <div>
       <div className="overflow-hidden rounded-2xl bg-ink/5">
-        <canvas ref={canvas} className="mx-auto block h-auto max-h-[460px] w-auto max-w-full" aria-label="Detected circle over your photo" />
+        <canvas ref={canvas} className="mx-auto block h-auto max-h-[460px] w-auto max-w-full" aria-label="Hittad cirkel ovanpå din bild" />
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <Segmented
           value={mode}
           onChange={setMode}
           options={[
-            { value: 'overlay', label: 'Detected' },
+            { value: 'overlay', label: 'Hittad' },
             { value: 'original', label: 'Original' },
           ]}
         />
         <button className="text-sm font-medium text-ink-2 underline-offset-4 hover:underline" onClick={() => setZoom((z) => !z)}>
-          {zoom ? 'Show full photo' : 'Zoom to circle'}
+          {zoom ? 'Visa hela bilden' : 'Zooma in på cirkeln'}
         </button>
       </div>
     </div>
@@ -65,7 +65,7 @@ function Legend() {
   return (
     <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-mute">
       <span className="flex items-center gap-1.5">
-        <i className="h-2.5 w-2.5 rounded-full" style={{ background: COLORS.green }} />≤ {DEVIATION_BANDS.green}% off
+        <i className="h-2.5 w-2.5 rounded-full" style={{ background: COLORS.green }} />≤ {DEVIATION_BANDS.green}% fel
       </span>
       <span className="flex items-center gap-1.5">
         <i className="h-2.5 w-2.5 rounded-full" style={{ background: COLORS.yellow }} />
@@ -76,7 +76,7 @@ function Legend() {
         &gt; {DEVIATION_BANDS.yellow}%
       </span>
       <span className="flex items-center gap-1.5">
-        <i className="h-0 w-4 border-t-2 border-dashed border-ink/60" /> ideal circle
+        <i className="h-0 w-4 border-t-2 border-dashed border-ink/60" /> ideal cirkel
       </span>
     </div>
   )
@@ -101,7 +101,7 @@ const tone = (v: number, good: number, mid: number): 'good' | 'mid' | 'bad' => (
 function compass(deg: number) {
   // Angles are measured on screen: 0° = right (3 o'clock), increasing clockwise.
   const clock = Math.round((deg / 30 + 3) % 12 || 12)
-  return `${clock} o'clock`
+  return `klockan ${clock}`
 }
 
 export interface Comparison {
@@ -160,17 +160,17 @@ export default function ResultsDashboard({
           <div className="text-center md:text-left">
             {isPersonalBest && (
               <div className="mb-3 inline-flex animate-pop items-center gap-1.5 rounded-full bg-good/10 px-3 py-1 text-sm font-semibold text-good">
-                <Icon name="trophy" size={16} /> New personal best
+                <Icon name="trophy" size={16} /> Nytt personbästa
               </div>
             )}
             <div className="text-sm font-medium uppercase tracking-widest text-mute">{attempt.playerName}</div>
             <h2 className="mt-1 font-display text-4xl font-semibold tracking-tight sm:text-5xl" style={{ color: scoreColor(attempt.score) }}>
-              {attempt.rating}
+              {ratingLabel(attempt.rating)}
             </h2>
             <p className="mt-2 text-ink-2">{VERDICT[attempt.rating]}</p>
             <div className="mt-5 flex flex-wrap justify-center gap-2 md:justify-start">
               <span className="rounded-full bg-paper px-3 py-1.5 text-sm">
-                RMS deviation <b className="tabular">{mt.rmsDeviationPct.toFixed(2)}%</b>
+                RMS-avvikelse <b className="tabular">{mt.rmsDeviationPct.toFixed(2)}%</b>
               </span>
               {comparisons.map((c) => {
                 const d = attempt.score - c.attempt.score
@@ -204,14 +204,14 @@ export default function ResultsDashboard({
       {/* Visuals */}
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="animate-fade-up p-5 sm:p-6 [animation-delay:80ms]">
-          <h3 className="font-display text-lg font-semibold">Your circle vs. the ideal circle</h3>
-          <p className="mb-4 text-sm text-mute">The coloured line is the detected stroke; the dashed line is the best-fitting perfect circle.</p>
+          <h3 className="font-display text-lg font-semibold">Din cirkel jämfört med den ideala cirkeln</h3>
+          <p className="mb-4 text-sm text-mute">Den färgade linjen är den hittade linjen, den streckade är den perfekta cirkel som passar bäst.</p>
           {live ? (
             <DetectionView image={live.image} m={live.measurements} />
           ) : attempt.thumbnail ? (
-            <img src={attempt.thumbnail} alt="Analysed circle" className="mx-auto w-full max-w-sm rounded-2xl" />
+            <img src={attempt.thumbnail} alt="Analyserad cirkel" className="mx-auto w-full max-w-sm rounded-2xl" />
           ) : (
-            <p className="py-10 text-center text-sm text-mute">The photo for this older attempt is no longer stored.</p>
+            <p className="py-10 text-center text-sm text-mute">Bilden för det här äldre försöket finns inte längre sparad.</p>
           )}
           <div className="mt-4">
             <Legend />
@@ -220,8 +220,8 @@ export default function ResultsDashboard({
         <Card className="animate-fade-up p-5 sm:p-6 [animation-delay:140ms]">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h3 className="font-display text-lg font-semibold">Deviation map</h3>
-              <p className="text-sm text-mute">Deviations magnified so you can see where it was off.</p>
+              <h3 className="font-display text-lg font-semibold">Avvikelsekarta</h3>
+              <p className="text-sm text-mute">Avvikelserna är förstorade så att du ser var det blev fel.</p>
             </div>
             <Segmented
               value={exag}
@@ -238,11 +238,11 @@ export default function ResultsDashboard({
           </div>
           {comparisons.length > 0 && (
             <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
-              <span className="text-mute">Overlay:</span>
+              <span className="text-mute">Jämför med:</span>
               <Segmented
                 value={String(compareIdx)}
                 onChange={(v) => setCompareIdx(Number(v))}
-                options={[{ value: '-1', label: 'None' }, ...comparisons.map((c, i) => ({ value: String(i), label: c.label.replace('vs ', '') }))]}
+                options={[{ value: '-1', label: 'Ingen' }, ...comparisons.map((c, i) => ({ value: String(i), label: c.label.replace('mot ', '') }))]}
               />
             </div>
           )}
@@ -252,13 +252,13 @@ export default function ResultsDashboard({
       <Card className="animate-fade-up p-5 sm:p-6 [animation-delay:200ms]">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h3 className="font-display text-lg font-semibold">Radius around the circle</h3>
-            <p className="text-sm text-mute">Deviation of the radius from its average at every angle (0° = right side, going clockwise).</p>
+            <h3 className="font-display text-lg font-semibold">Radien runt cirkeln</h3>
+            <p className="text-sm text-mute">Radiens avvikelse från medelvärdet vid varje vinkel (0° = höger sida, medurs).</p>
           </div>
           <div className="text-sm text-ink-2">
             {extremes.hi.v > -Infinity && (
               <>
-                Bulges most near <b>{compass(extremes.hi.deg)}</b> (+{extremes.hi.v.toFixed(1)}%), flattest near <b>{compass(extremes.lo.deg)}</b> ({extremes.lo.v.toFixed(1)}%)
+                Buktar ut mest nära <b>{compass(extremes.hi.deg)}</b> (+{extremes.hi.v.toFixed(1)}%), plattast nära <b>{compass(extremes.lo.deg)}</b> ({extremes.lo.v.toFixed(1)}%)
               </>
             )}
           </div>
@@ -270,38 +270,38 @@ export default function ResultsDashboard({
 
       {/* Metrics */}
       <Card className="animate-fade-up p-5 sm:p-6 [animation-delay:260ms]">
-        <h3 className="mb-4 font-display text-lg font-semibold">Measurements</h3>
+        <h3 className="mb-4 font-display text-lg font-semibold">Mätvärden</h3>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          <Metric label="Average radius" value={`${mt.meanRadiusPx.toFixed(1)} px`} hint="Mean of 720 radii, in the normalised image" />
-          <Metric label="Mean radial deviation" value={`${mt.meanAbsDeviationPct.toFixed(2)}%`} hint="Average |r − R| / R" tone={tone(mt.meanAbsDeviationPct, 1, 3)} />
-          <Metric label="RMS deviation" value={`${mt.rmsDeviationPct.toFixed(2)}%`} hint="Main metric: √mean((r − R)²) / R" tone={tone(mt.rmsDeviationPct, 1, 3)} />
-          <Metric label="Max deviation" value={`${mt.maxDeviationPct.toFixed(2)}%`} hint="Largest single |r − R| / R" tone={tone(mt.maxDeviationPct, 2.5, 7)} />
-          <Metric label="Std. deviation of radius" value={`${mt.stdDeviationPct.toFixed(2)}%`} hint="Sample standard deviation / R" tone={tone(mt.stdDeviationPct, 1, 3)} />
-          <Metric label="Circularity" value={mt.circularity.toFixed(4)} hint="4π·Area / Perimeter² (1 = circle)" tone={tone(1 - mt.circularity, 0.002, 0.01)} />
-          <Metric label="Ellipticity" value={`${mt.ellipticityPct.toFixed(2)}%`} hint="(major − minor) / major axis" tone={tone(mt.ellipticityPct, 2, 6)} />
-          <Metric label="Center stability" value={`${mt.centerStabilityPct.toFixed(2)}%`} hint="Spread of centres fitted to half-arcs" tone={tone(mt.centerStabilityPct, 1, 3)} />
+          <Metric label="Medelradie" value={`${mt.meanRadiusPx.toFixed(1)} px`} hint="Medel av 720 radier i den normaliserade bilden" />
+          <Metric label="Medel radiell avvikelse" value={`${mt.meanAbsDeviationPct.toFixed(2)}%`} hint="Medel |r − R| / R" tone={tone(mt.meanAbsDeviationPct, 1, 3)} />
+          <Metric label="RMS-avvikelse" value={`${mt.rmsDeviationPct.toFixed(2)}%`} hint="Huvudmått: √medel((r − R)²) / R" tone={tone(mt.rmsDeviationPct, 1, 3)} />
+          <Metric label="Största avvikelse" value={`${mt.maxDeviationPct.toFixed(2)}%`} hint="Största enskilda |r − R| / R" tone={tone(mt.maxDeviationPct, 2.5, 7)} />
+          <Metric label="Radiens standardavvikelse" value={`${mt.stdDeviationPct.toFixed(2)}%`} hint="Stickprovets standardavvikelse / R" tone={tone(mt.stdDeviationPct, 1, 3)} />
+          <Metric label="Cirkularitet" value={mt.circularity.toFixed(4)} hint="4π·Area / Omkrets² (1 = cirkel)" tone={tone(1 - mt.circularity, 0.002, 0.01)} />
+          <Metric label="Ellipticitet" value={`${mt.ellipticityPct.toFixed(2)}%`} hint="(stor − lill) / storaxel" tone={tone(mt.ellipticityPct, 2, 6)} />
+          <Metric label="Centrumstabilitet" value={`${mt.centerStabilityPct.toFixed(2)}%`} hint="Spridning av centrum anpassade till halvbågar" tone={tone(mt.centerStabilityPct, 1, 3)} />
           <Metric
-            label="Contour completeness"
+            label="Konturens fullständighet"
             value={`${(mt.completeness * 100).toFixed(1)}%`}
-            hint={mt.largestGapDeg > 0 ? `Largest gap ${mt.largestGapDeg.toFixed(1)}°` : 'Closed outline'}
+            hint={mt.largestGapDeg > 0 ? `Största lucka ${mt.largestGapDeg.toFixed(1)}°` : 'Sluten kontur'}
             tone={mt.completeness >= 0.98 ? 'good' : mt.completeness >= 0.9 ? 'mid' : 'bad'}
           />
-          <Metric label="Line roughness" value={`${mt.roughnessPct.toFixed(2)}%`} hint="Fine jaggedness above the 8th harmonic" tone={tone(mt.roughnessPct, 0.4, 1)} />
-          <Metric label="Wobble" value={`${mt.wobblePct.toFixed(2)}%`} hint="Slow bumps (harmonics 3–8)" tone={tone(mt.wobblePct, 1, 3)} />
-          <Metric label="Sharp corners" value={String(mt.corners)} hint="Places that turn abruptly" tone={mt.corners === 0 ? 'good' : mt.corners <= 2 ? 'mid' : 'bad'} />
+          <Metric label="Linjens ojämnhet" value={`${mt.roughnessPct.toFixed(2)}%`} hint="Fin taggighet över 8:e övertonen" tone={tone(mt.roughnessPct, 0.4, 1)} />
+          <Metric label="Gupp" value={`${mt.wobblePct.toFixed(2)}%`} hint="Långsamma buktningar (övertoner 3–8)" tone={tone(mt.wobblePct, 1, 3)} />
+          <Metric label="Skarpa hörn" value={String(mt.corners)} hint="Ställen som svänger tvärt" tone={mt.corners === 0 ? 'good' : mt.corners <= 2 ? 'mid' : 'bad'} />
         </div>
         <p className="mt-4 text-xs text-mute">
-          {mt.perspectiveCorrected ? 'Measured after perspective correction (the sheet was straightened before measuring).' : 'No perspective correction was applied.'} All ratios
-          are relative to the circle’s own size, so scores don’t depend on how big you draw or the photo’s resolution.
+          {mt.perspectiveCorrected ? 'Mätt efter perspektivkorrigering (arket rätades upp före mätningen).' : 'Ingen perspektivkorrigering gjordes.'} Alla mått
+          är relativa till cirkelns egen storlek, så poängen beror inte på hur stort du ritar eller på bildens upplösning.
         </p>
       </Card>
 
       {/* Score breakdown */}
       <Card className="animate-fade-up p-5 sm:p-6 [animation-delay:320ms]">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-display text-lg font-semibold">Where the points went</h3>
+          <h3 className="font-display text-lg font-semibold">Var poängen försvann</h3>
           <button className="text-sm font-medium text-ink-2 underline-offset-4 hover:underline" onClick={() => setExplain((e) => !e)}>
-            {explain ? 'Hide' : 'How is the score calculated?'}
+            {explain ? 'Dölj' : 'Hur räknas poängen ut?'}
           </button>
         </div>
         <div className="mt-4 space-y-3">
@@ -318,24 +318,24 @@ export default function ResultsDashboard({
         {explain && (
           <div className="mt-6 space-y-3 rounded-2xl bg-paper/70 p-5 text-sm leading-relaxed text-ink-2">
             <p>
-              <b>1. Measure.</b> The centre is found with a least-squares circle fit. From it, the radius to your stroke’s centre-line is measured at 720 angles (every 0.5°,
-              interpolated between contour points). R is the average of these radii.
+              <b>1. Mät.</b> Centrum hittas med en cirkelanpassning enligt minsta kvadratmetoden. Därifrån mäts radien till mitten av din linje vid 720 vinklar (var 0,5:e grad,
+              interpolerat mellan konturpunkter). R är medelvärdet av dessa radier.
             </p>
             <p>
-              <b>2. Combine errors.</b> Effective deviation D = √(RMS² + (k<sub>E</sub>·Ellipticity)² + Roughness²), with k<sub>E</sub> = 1/(2√2). Independent errors add in
-              quadrature; ovalness and jagged lines are already part of RMS, and the extra terms count them double because the eye notices them most. Your D ={' '}
+              <b>2. Kombinera felen.</b> Effektiv avvikelse D = √(RMS² + (k<sub>E</sub>·Ellipticitet)² + Ojämnhet²), där k<sub>E</sub> = 1/(2√2). Oberoende fel adderas i
+              kvadrat. Ovalitet och taggiga linjer ingår redan i RMS, och de extra termerna räknar dem dubbelt eftersom ögat lägger märke till dem mest. Ditt D ={' '}
               <b className="tabular">{breakdown.effectiveDeviationPct.toFixed(2)}%</b>.
             </p>
             <p>
-              <b>3. Shape score.</b> S = 100 / (1 + (D / {SCORE_PARAMS.D50}%)²). A perfect circle (D = 0) scores exactly 100, the curve is flat near perfection so tiny measurement
-              noise doesn’t cost points, and a {SCORE_PARAMS.D50}% deviation halves the score. Yours: <b className="tabular">{breakdown.shapeScore.toFixed(1)}</b>.
+              <b>3. Formpoäng.</b> S = 100 / (1 + (D / {SCORE_PARAMS.D50}%)²). En perfekt cirkel (D = 0) får exakt 100. Kurvan är platt nära perfektion, så litet mätbrus
+              kostar inga poäng, och {SCORE_PARAMS.D50} % avvikelse halverar poängen. Din: <b className="tabular">{breakdown.shapeScore.toFixed(1)}</b>.
             </p>
             <p>
-              <b>4. Completeness.</b> Missing outline can’t be measured, so it can’t be rewarded: F = exp(−max(0, missing − 2%) / 15%). Yours:{' '}
+              <b>4. Fullständighet.</b> Kontur som saknas kan inte mätas, och kan därför inte belönas: F = exp(−max(0, saknas − 2%) / 15%). Din:{' '}
               <b className="tabular">{breakdown.completenessFactor.toFixed(3)}</b>.
             </p>
             <p>
-              <b>Final score</b> = S × F = <b className="tabular">{breakdown.score.toFixed(1)}</b>.
+              <b>Slutpoäng</b> = S × F = <b className="tabular">{breakdown.score.toFixed(1)}</b>.
             </p>
           </div>
         )}

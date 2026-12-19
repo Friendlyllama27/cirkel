@@ -116,7 +116,7 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
 
 export function formatDate(iso: string) {
   const d = new Date(iso)
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' · ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+  return d.toLocaleDateString('sv-SE', { month: 'short', day: 'numeric' }) + ' · ' + d.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' })
 }
 
 const paths: Record<string, ReactNode> = {

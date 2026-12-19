@@ -91,6 +91,17 @@ export function ratingFor(score: number): Rating {
   return 'Poor'
 }
 
+/** Swedish display names. The English keys are what is stored. */
+export const RATING_LABEL: Record<Rating, string> = {
+  Excellent: 'Utmärkt',
+  Great: 'Mycket bra',
+  Good: 'Bra',
+  Average: 'Medel',
+  Poor: 'Svag',
+}
+
+export const ratingLabel = (r: string) => RATING_LABEL[r as Rating] ?? r
+
 export function calculateScore(m: Pick<CircleMeasurements, 'rmsDeviationPct' | 'ellipticityPct' | 'roughnessPct' | 'completeness'>): ScoreBreakdown {
   const D = effectiveDeviation(m.rmsDeviationPct, m.ellipticityPct, m.roughnessPct)
   const S = shapeScore(D)
@@ -104,10 +115,10 @@ export function calculateScore(m: Pick<CircleMeasurements, 'rmsDeviationPct' | '
   const lossShape = 100 - S
   const lossComplete = total - lossShape
   const penalties = [
-    { label: 'Radial deviation', points: onlyRms },
-    { label: 'Oval shape', points: withE - onlyRms },
-    { label: 'Jagged line', points: lossShape - withE },
-    { label: 'Incomplete outline', points: lossComplete },
+    { label: 'Radiell avvikelse', points: onlyRms },
+    { label: 'Oval form', points: withE - onlyRms },
+    { label: 'Taggig linje', points: lossShape - withE },
+    { label: 'Ofullständig kontur', points: lossComplete },
   ].map((p) => ({ ...p, points: Math.max(0, Math.round(p.points * 10) / 10) }))
 
   return { score, rating: ratingFor(score), effectiveDeviationPct: D, shapeScore: S, completenessFactor: F, penalties }

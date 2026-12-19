@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { analyzeContour } from '../lib/analysis/circleAnalyzer'
-import { calculateScore } from '../lib/analysis/scoreCalculator'
+import { calculateScore, ratingLabel } from '../lib/analysis/scoreCalculator'
 import type { Point } from '../lib/analysis/geometry'
 import { COLORS, deviationColor, scoreColor } from '../lib/render'
 
@@ -67,14 +67,14 @@ export default function ScoringPreview() {
           <span className="tabular font-display text-5xl font-semibold tracking-tighter" style={{ color: scoreColor(s.score) }}>
             {s.score.toFixed(1)}
           </span>
-          <span className="text-xs font-medium uppercase tracking-widest text-mute">{s.rating}</span>
+          <span className="text-xs font-medium uppercase tracking-widest text-mute">{ratingLabel(s.rating)}</span>
         </div>
       </div>
       <div>
         <div className="space-y-5">
-          <Slider label="Wobble (bumps)" value={wobble} set={setWobble} max={8} />
-          <Slider label="Ovalness" value={oval} set={setOval} max={25} />
-          <Slider label="Shaky line" value={shake} set={setShake} max={3} />
+          <Slider label="Gupp (buktningar)" value={wobble} set={setWobble} max={8} />
+          <Slider label="Ovalitet" value={oval} set={setOval} max={25} />
+          <Slider label="Darrig linje" value={shake} set={setShake} max={3} />
         </div>
         <div className="tabular mt-6 grid grid-cols-3 gap-3 text-center text-sm">
           <div className="rounded-2xl bg-paper p-3">
@@ -82,11 +82,11 @@ export default function ScoringPreview() {
             <div className="font-semibold">{m.rmsDeviationPct.toFixed(2)}%</div>
           </div>
           <div className="rounded-2xl bg-paper p-3">
-            <div className="text-xs text-mute">Ellipticity</div>
+            <div className="text-xs text-mute">Ellipticitet</div>
             <div className="font-semibold">{m.ellipticityPct.toFixed(2)}%</div>
           </div>
           <div className="rounded-2xl bg-paper p-3">
-            <div className="text-xs text-mute">Circularity</div>
+            <div className="text-xs text-mute">Cirkularitet</div>
             <div className="font-semibold">{m.circularity.toFixed(4)}</div>
           </div>
         </div>

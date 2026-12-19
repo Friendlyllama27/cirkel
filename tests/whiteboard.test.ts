@@ -33,7 +33,7 @@ describe('detector: whiteboard photos', () => {
     const scene = scenes.find((s) => s.name.startsWith('board on a white wall'))!
     const res = detectCircle(scene.image)
     expect(res.ok && res.perspectiveCorrected).toBe(true)
-    expect(res.ok && res.warnings.some((w) => w.includes('Whiteboard frame'))).toBe(true)
+    expect(res.ok && res.warnings.some((w) => w.includes('Whiteboardens ram'))).toBe(true)
     // Manual adjustment works on the same (straightened) image.
     if (res.ok) {
       const again = detectCircle(scene.image, { hint: res.searchCircle })
@@ -44,12 +44,12 @@ describe('detector: whiteboard photos', () => {
   it('does not warn about several circles when the others are faint leftovers', () => {
     const scene = scenes.find((s) => s.name.startsWith('gray leftover'))!
     const res = detectCircle(scene.image)
-    expect(res.ok && res.warnings.some((w) => w.includes('More than one circle'))).toBe(false)
+    expect(res.ok && res.warnings.some((w) => w.includes('Mer än en cirkel'))).toBe(false)
   })
 
   it('flags strokes recovered from glare as faint', () => {
     const scene = scenes.find((s) => s.name.startsWith('fluorescent'))!
     const res = detectCircle(scene.image)
-    expect(res.ok && res.warnings.some((w) => w.includes('very faint'))).toBe(true)
+    expect(res.ok && res.warnings.some((w) => w.includes('väldigt svag'))).toBe(true)
   })
 })

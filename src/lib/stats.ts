@@ -100,13 +100,13 @@ export function personalStats(all: Attempt[], playerId: string): PersonalStats {
   if (attempts.length) {
     // Compare the average size of each error term in "effective deviation" units.
     const terms = [
-      { label: 'Oval shape — your circles tend to be stretched in one direction', v: averages.ellipticity / (2 * Math.SQRT2) },
-      { label: 'Shaky line — try a slower, more confident stroke', v: averages.roughness },
+      { label: 'Oval form – dina cirklar blir ofta utdragna åt ett håll', v: averages.ellipticity / (2 * Math.SQRT2) },
+      { label: 'Darrig linje – prova ett lugnare och säkrare drag', v: averages.roughness },
       {
-        label: 'Uneven radius — some parts bulge out or dip in',
+        label: 'Ojämn radie – vissa delar buktar ut eller in',
         v: Math.sqrt(Math.max(0, averages.rms ** 2 - (averages.ellipticity / (2 * Math.SQRT2)) ** 2 - averages.roughness ** 2)),
       },
-      { label: 'Gaps — close the circle where you start and stop', v: (1 - averages.completeness) * 40 },
+      { label: 'Luckor – stäng cirkeln där du börjar och slutar', v: (1 - averages.completeness) * 40 },
     ]
     weakness = terms.sort((a, b) => b.v - a.v)[0].label
   }

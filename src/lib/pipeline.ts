@@ -31,12 +31,12 @@ export function analyzeImage(img: RGBAImage, opts: DetectOptions = {}): Analysis
   const det = detectCircle(img, opts)
   if (!det.ok) return { ok: false, message: det.message, reason: det.reason, image: det.image, searchCircle: det.searchCircle }
   const m = analyzeContour(det.polylines, det.closed)
-  if (!m) return { ok: false, reason: 'no-circle', message: 'The outline could not be measured. Please try another photo.', image: det.image, searchCircle: det.searchCircle }
+  if (!m) return { ok: false, reason: 'no-circle', message: 'Konturen kunde inte mätas. Prova en annan bild.', image: det.image, searchCircle: det.searchCircle }
   if (det.confidence < MIN_CONFIDENCE && !opts.hint) {
     return {
       ok: false,
       reason: 'low-confidence',
-      message: 'We are not confident we found your circle. Adjust the guide circle over your drawing, or upload a clearer photo.',
+      message: 'Vi är inte säkra på att vi hittade din cirkel. Flytta guiden över din teckning, eller ladda upp en tydligare bild.',
       image: det.image,
       searchCircle: det.searchCircle,
     }

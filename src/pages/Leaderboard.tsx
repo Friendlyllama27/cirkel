@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import AttemptList from '../components/AttemptList'
 import { Card, EmptyState, Icon, LinkButton, PageHeader, ScoreBadge, Segmented, formatDate } from '../components/ui'
 import { MIN_ATTEMPTS_FOR_AVERAGE, leaderboards, type PlayerSummary } from '../lib/stats'
+import { ratingLabel } from '../lib/analysis/scoreCalculator'
 import { useStore } from '../lib/storage/localStore'
 
 type Tab = 'highest' | 'average' | 'improved' | 'recent'
@@ -28,7 +29,7 @@ function PlayerRows({ players, value }: { players: PlayerSummary[]; value: (p: P
           <div className="min-w-0 flex-1">
             <div className="truncate font-medium">{p.name}</div>
             <div className="text-xs text-mute">
-              {p.attempts} attempts · best {p.best.toFixed(1)} · last played {formatDate(p.lastPlayed)}
+              {p.attempts} försök · bäst {p.best.toFixed(1)} · spelade senast {formatDate(p.lastPlayed)}
             </div>
           </div>
           {value(p)}
@@ -46,18 +47,18 @@ export default function Leaderboard() {
   return (
     <div>
       <PageHeader
-        title="Leaderboard"
+        title="Topplista"
         subtitle={
           <>
-            Everyone who has played on this device, solo and in party games. <span className="whitespace-nowrap">Online leaderboards are not available yet.</span>
+            Alla som har spelat på den här enheten, solo och i sällskapsspel. <span className="whitespace-nowrap">Topplistor online finns inte än.</span>
           </>
         }
       />
       {state.attempts.length === 0 ? (
         <EmptyState
-          title="No scores yet"
-          body="Draw your first circle or start a game with friends to fill the leaderboard."
-          action={<LinkButton to="/play">Play now</LinkButton>}
+          title="Inga poäng än"
+          body="Rita din första cirkel eller starta ett spel med vänner för att fylla topplistan."
+          action={<LinkButton to="/play">Spela nu</LinkButton>}
         />
       ) : (
         <>
@@ -66,10 +67,10 @@ export default function Leaderboard() {
               value={tab}
               onChange={setTab}
               options={[
-                { value: 'highest', label: 'Highest scores' },
-                { value: 'average', label: 'Best average' },
-                { value: 'improved', label: 'Most improved' },
-                { value: 'recent', label: 'Recent' },
+                { value: 'highest', label: 'Högsta poäng' },
+                { value: 'average', label: 'Bästa snitt' },
+                { value: 'improved', label: 'Mest förbättrad' },
+                { value: 'recent', label: 'Senaste' },
               ]}
             />
           </div>
@@ -84,7 +85,7 @@ export default function Leaderboard() {
                       <div className="min-w-0 flex-1">
                         <div className="truncate font-medium">{a.playerName}</div>
                         <div className="text-xs text-mute">
-                          {a.rating} · {formatDate(a.createdAt)}
+                          {ratingLabel(a.rating)} · {formatDate(a.createdAt)}
                         </div>
                       </div>
                       <ScoreBadge score={a.score} />
@@ -97,7 +98,7 @@ export default function Leaderboard() {
               (boards.bestAverage.length ? (
                 <PlayerRows players={boards.bestAverage} value={(p) => <ScoreBadge score={p.average} />} />
               ) : (
-                <p className="py-8 text-center text-sm text-mute">Players need at least {MIN_ATTEMPTS_FOR_AVERAGE} attempts to appear here.</p>
+                <p className="py-8 text-center text-sm text-mute">Spelare behöver minst {MIN_ATTEMPTS_FOR_AVERAGE} försök för att synas här.</p>
               ))}
             {tab === 'improved' &&
               (boards.mostImproved.length ? (
@@ -111,15 +112,15 @@ export default function Leaderboard() {
                       </span>
                     )}
                   />
-                  <p className="mt-3 text-xs text-mute">Average of the last three attempts minus the average of the first three (needs at least 4 attempts).</p>
+                  <p className="mt-3 text-xs text-mute">Snittet av de tre senaste försöken minus snittet av de tre första (kräver minst 4 försök).</p>
                 </>
               ) : (
-                <p className="py-8 text-center text-sm text-mute">Players need at least 4 attempts to show improvement.</p>
+                <p className="py-8 text-center text-sm text-mute">Spelare behöver minst 4 försök för att visa förbättring.</p>
               ))}
             {tab === 'recent' && <AttemptList attempts={boards.recent} showPlayer />}
           </Card>
           <p className="mt-6 flex items-center gap-2 text-xs text-mute">
-            <Icon name="info" size={16} /> Scores are stored only in this browser. Everyone using this device shares one leaderboard.
+            <Icon name="info" size={16} /> Poängen sparas bara i den här webbläsaren. Alla som använder enheten delar samma topplista.
           </p>
         </>
       )}

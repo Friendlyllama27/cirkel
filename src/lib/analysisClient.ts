@@ -14,7 +14,7 @@ const MAX_INPUT = 2000
 export class UnsupportedImageError extends Error {}
 
 export async function decodeImage(file: Blob): Promise<RGBAImage> {
-  if (file.type && !ACCEPTED_TYPES.includes(file.type)) throw new UnsupportedImageError('Please use a JPG, PNG or WEBP image.')
+  if (file.type && !ACCEPTED_TYPES.includes(file.type)) throw new UnsupportedImageError('Använd en JPG-, PNG- eller WEBP-bild.')
   // Refuse oversized files and "decompression bombs" before decoding them.
   const head = new Uint8Array(await file.slice(0, 512 * 1024).arrayBuffer())
   const limitError = checkImageLimits(file.size, readImageSize(head))
@@ -28,7 +28,7 @@ export async function decodeImage(file: Blob): Promise<RGBAImage> {
       source = await new Promise<HTMLImageElement>((resolve, reject) => {
         const img = new Image()
         img.onload = () => resolve(img)
-        img.onerror = () => reject(new UnsupportedImageError('This file could not be read as an image.'))
+        img.onerror = () => reject(new UnsupportedImageError('Filen kunde inte läsas som en bild.'))
         img.src = url
       })
     } finally {
@@ -37,7 +37,7 @@ export async function decodeImage(file: Blob): Promise<RGBAImage> {
   }
   const w0 = source.width
   const h0 = source.height
-  if (!w0 || !h0) throw new UnsupportedImageError('This file could not be read as an image.')
+  if (!w0 || !h0) throw new UnsupportedImageError('Filen kunde inte läsas som en bild.')
   // Formats whose header we can't read are checked after decoding.
   const afterDecode = checkImageLimits(0, { width: w0, height: h0 })
   if (afterDecode) {
@@ -73,7 +73,7 @@ function getWorker(): Worker {
     else p.resolve(e.data.result!)
   }
   worker.onerror = (e) => {
-    pending.forEach((p) => p.reject(new Error(e.message || 'Analysis failed')))
+    pending.forEach((p) => p.reject(new Error(e.message || 'Analysen misslyckades')))
     pending.clear()
     worker = null
   }

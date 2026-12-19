@@ -15,7 +15,7 @@ export function uid(): string {
 }
 
 function initialState(): StoreState {
-  const me: Player = { id: uid(), name: 'You', createdAt: new Date().toISOString() }
+  const me: Player = { id: uid(), name: 'Du', createdAt: new Date().toISOString() }
   return { version: 1, meId: me.id, players: [me], attempts: [], games: [] }
 }
 
@@ -75,7 +75,7 @@ export function createLocalStore(storage: Storage | null = typeof localStorage !
       set({ ...state, attempts: state.attempts.filter((a) => a.id !== id) })
     },
     ensurePlayer(name: string): Player {
-      const clean = name.trim().slice(0, 24) || 'Player'
+      const clean = name.trim().slice(0, 24) || 'Spelare'
       const existing = state.players.find((p) => p.name.toLowerCase() === clean.toLowerCase())
       if (existing) return existing
       const p: Player = { id: uid(), name: clean, createdAt: new Date().toISOString() }

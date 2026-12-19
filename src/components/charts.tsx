@@ -31,7 +31,7 @@ export function ScoreDial({ score, size = 220, animate = true }: { score: number
         <span className="tabular font-display font-semibold tracking-tighter" style={{ fontSize: size * 0.27, lineHeight: 1 }}>
           {shown.toFixed(1)}
         </span>
-        <span className="mt-1 text-xs font-medium uppercase tracking-widest text-mute">out of 100</span>
+        <span className="mt-1 text-xs font-medium uppercase tracking-widest text-mute">av 100</span>
       </div>
     </div>
   )
@@ -74,7 +74,7 @@ export function DeviationPlot({ profile, exaggerate, size = 320, compare }: { pr
   // band rings (± yellow threshold)
   const band = (k: number) => R * (1 + (k / 100) * exaggerate)
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} className="h-auto w-full" role="img" aria-label="Deviation from the ideal circle">
+    <svg viewBox={`0 0 ${size} ${size}`} className="h-auto w-full" role="img" aria-label="Avvikelse från den ideala cirkeln">
       <circle
         cx={c}
         cy={c}
@@ -137,7 +137,7 @@ export function RadialChart({ profile, height = 160 }: { profile: ProfilePoint[]
     pen = true
   }
   return (
-    <svg viewBox={`0 0 ${W} ${H + 20}`} className="h-auto w-full" role="img" aria-label="Radial deviation by angle">
+    <svg viewBox={`0 0 ${W} ${H + 20}`} className="h-auto w-full" role="img" aria-label="Radiell avvikelse per vinkel">
       <rect x={0} y={y(DEVIATION_BANDS.yellow)} width={W} height={y(-DEVIATION_BANDS.yellow) - y(DEVIATION_BANDS.yellow)} fill={COLORS.yellow} opacity={0.1} />
       <rect x={0} y={y(DEVIATION_BANDS.green)} width={W} height={y(-DEVIATION_BANDS.green) - y(DEVIATION_BANDS.green)} fill={COLORS.green} opacity={0.14} />
       <line x1={0} x2={W} y1={H / 2} y2={H / 2} stroke={COLORS.ink} strokeOpacity={0.4} strokeDasharray="4 4" />
@@ -164,7 +164,7 @@ export function RadialChart({ profile, height = 160 }: { profile: ProfilePoint[]
 export function ScoreHistory({ scores, height = 180 }: { scores: number[]; height?: number }) {
   const W = 720
   const H = height
-  if (scores.length < 2) return <div className="flex h-32 items-center justify-center text-sm text-mute">Play at least two rounds to see your progress.</div>
+  if (scores.length < 2) return <div className="flex h-32 items-center justify-center text-sm text-mute">Spela minst två omgångar för att se din utveckling.</div>
   const x = (i: number) => 20 + (i / (scores.length - 1)) * (W - 40)
   const y = (s: number) => 10 + (1 - s / 100) * (H - 20)
   const line = scores.map((s, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(s).toFixed(1)}`).join('')
@@ -176,7 +176,7 @@ export function ScoreHistory({ scores, height = 180 }: { scores: number[]; heigh
     })
     .join('')
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Score history">
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Poänghistorik">
       {[25, 50, 75, 100].map((g) => (
         <g key={g}>
           <line x1={20} x2={W - 20} y1={y(g)} y2={y(g)} stroke="#000" strokeOpacity={0.06} />

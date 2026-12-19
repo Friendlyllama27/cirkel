@@ -46,8 +46,8 @@ describe('image header limits', () => {
 
   it('rejects decompression bombs and huge files, accepts normal photos', () => {
     expect(checkImageLimits(5_000_000, { width: 4032, height: 3024 })).toBeNull()
-    expect(checkImageLimits(10_000, { width: 40000, height: 30000 })).toMatch(/too large/)
-    expect(checkImageLimits(60 * 1024 * 1024, null)).toMatch(/too large/)
+    expect(checkImageLimits(10_000, { width: 40000, height: 30000 })).toMatch(/för stor/)
+    expect(checkImageLimits(60 * 1024 * 1024, null)).toMatch(/för stor/)
     expect(readImageSize(new Uint8Array([1, 2, 3]))).toBeNull()
   })
 })

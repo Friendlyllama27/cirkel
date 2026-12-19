@@ -71,12 +71,12 @@ export default function ManualAdjust({
         <div>
           {message && <p className="font-medium text-ink">{message}</p>}
           <p className={message ? 'mt-1' : ''}>
-            Drag the guide so it sits on top of your drawn circle, and resize it with the round handle. We will then measure the ink near the guide.
+            Dra guiden så att den ligger över din ritade cirkel och ändra storleken med det runda handtaget. Sedan mäter vi bläcket nära guiden.
           </p>
         </div>
       </div>
       <div className="relative mx-auto w-full overflow-hidden rounded-3xl bg-ink/5 shadow-card" style={{ maxWidth: Math.max(320, (image.width / image.height) * 620) }}>
-        <img src={bg} alt="Your photo" className="block w-full select-none" draggable={false} />
+        <img src={bg} alt="Din bild" className="block w-full select-none" draggable={false} />
         <svg
           ref={svg}
           viewBox={`0 0 ${image.width} ${image.height}`}
@@ -135,16 +135,16 @@ export default function ManualAdjust({
       </div>
       <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
         <Button variant="ghost" onClick={onCancel}>
-          Use another photo
+          Använd en annan bild
         </Button>
         {onPerspective && (
           <label className="flex cursor-pointer items-center gap-2 rounded-full border border-line bg-card px-4 py-2 text-sm shadow-card">
             <input type="checkbox" checked={perspective} onChange={(e) => onPerspective(e.target.checked)} className="accent-ink" />
-            Perspective correction
+            Perspektivkorrigering
           </label>
         )}
         <Button size="lg" onClick={() => onSubmit(circle)}>
-          Measure this circle <Icon name="arrow" />
+          Mät den här cirkeln <Icon name="arrow" />
         </Button>
       </div>
     </div>

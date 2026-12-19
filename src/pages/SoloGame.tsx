@@ -40,8 +40,8 @@ export default function SoloGame() {
     const attempt = attemptFromResult(r, me, { mode: 'solo' })
     store.addAttempt(attempt)
     const comparisons: Comparison[] = []
-    if (last) comparisons.push({ label: 'vs last', attempt: last })
-    if (prevBest) comparisons.push({ label: 'vs best', attempt: prevBest })
+    if (last) comparisons.push({ label: 'mot förra', attempt: last })
+    if (prevBest) comparisons.push({ label: 'mot bästa', attempt: prevBest })
     setCurrent({ attempt, result: r, comparisons: dedupe(comparisons), isBest: !!prevBest && attempt.score > prevBest.score, retry })
     setAdjusting(false)
   }
@@ -52,17 +52,17 @@ export default function SoloGame() {
     <div>
       <PageHeader
         title="Solo"
-        subtitle="Practise on your own, beat your personal best and watch yourself improve."
+        subtitle="Öva på egen hand, slå ditt personbästa och se dig själv bli bättre."
         actions={
           <LinkButton to="/stats" variant="secondary">
-            Your statistics
+            Din statistik
           </LinkButton>
         }
       />
 
       <Card className="mb-6 grid grid-cols-2 gap-6 p-5 sm:grid-cols-4 sm:p-6">
         <div>
-          <div className="text-xs font-medium uppercase tracking-wider text-mute">Player</div>
+          <div className="text-xs font-medium uppercase tracking-wider text-mute">Spelare</div>
           {editingName ? (
             <form
               onSubmit={(e) => {
@@ -82,14 +82,14 @@ export default function SoloGame() {
               />
             </form>
           ) : (
-            <button className="mt-1 text-left font-display text-2xl font-semibold tracking-tight hover:underline" onClick={() => setEditingName(true)} title="Change name">
+            <button className="mt-1 text-left font-display text-2xl font-semibold tracking-tight hover:underline" onClick={() => setEditingName(true)} title="Byt namn">
               {me.name}
             </button>
           )}
         </div>
-        <Stat label="Personal best" value={best ? best.score.toFixed(1) : '—'} />
-        <Stat label="Attempts" value={mine.length} />
-        <Stat label="Average" value={mine.length ? avg.toFixed(1) : '—'} />
+        <Stat label="Personbästa" value={best ? best.score.toFixed(1) : '—'} />
+        <Stat label="Försök" value={mine.length} />
+        <Stat label="Snitt" value={mine.length ? avg.toFixed(1) : '—'} />
       </Card>
 
       {current && !adjusting ? (
@@ -103,7 +103,7 @@ export default function SoloGame() {
           actions={
             <>
               <Button size="lg" onClick={() => setCurrent(null)}>
-                <Icon name="refresh" /> Try again
+                <Icon name="refresh" /> Försök igen
               </Button>
               <Button
                 variant="secondary"
@@ -114,7 +114,7 @@ export default function SoloGame() {
                   current.retry()
                 }}
               >
-                <Icon name="adjust" /> Adjust detection
+                <Icon name="adjust" /> Justera cirkeln
               </Button>
               <Button
                 variant="danger"
@@ -123,7 +123,7 @@ export default function SoloGame() {
                   setCurrent(null)
                 }}
               >
-                Discard
+                Släng
               </Button>
             </>
           }
@@ -137,16 +137,16 @@ export default function SoloGame() {
             replaceId.current = null
             setAdjusting(false)
           }}
-          title={mine.length ? 'Draw another circle' : 'Draw your first circle'}
+          title={mine.length ? 'Rita en cirkel till' : 'Rita din första cirkel'}
         />
       </div>
 
       {mine.length > 0 && (
         <Card className="mt-8 p-5 sm:p-6">
           <div className="mb-2 flex items-center justify-between">
-            <h3 className="font-display text-lg font-semibold">Previous attempts</h3>
+            <h3 className="font-display text-lg font-semibold">Tidigare försök</h3>
             <LinkButton to="/stats" variant="ghost" size="sm">
-              All statistics <Icon name="arrow" size={16} />
+              All statistik <Icon name="arrow" size={16} />
             </LinkButton>
           </div>
           <AttemptList attempts={[...mine].reverse().slice(0, 8)} bestId={best?.id} />

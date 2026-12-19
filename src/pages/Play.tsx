@@ -2,10 +2,10 @@ import { Link } from 'react-router-dom'
 import { Card, Icon, PageHeader } from '../components/ui'
 
 const TIPS = [
-  'Use white or light paper and a dark pen or marker.',
-  'Shoot from directly above, or keep the whole sheet in the photo so we can straighten it.',
-  'Even light is best. Avoid your own shadow across the circle.',
-  'One circle per sheet works best. Close the circle where you started.',
+  'Använd vitt eller ljust papper och en mörk penna eller tusch.',
+  'Fota rakt ovanifrån, eller få med hela arket så att vi kan räta upp det.',
+  'Jämnt ljus är bäst. Undvik att din egen skugga hamnar över cirkeln.',
+  'En cirkel per ark fungerar bäst. Stäng cirkeln där du började.',
 ]
 
 function ModeCard({ to, icon, title, body, cta }: { to: string; icon: string; title: string; body: string; cta: string }) {
@@ -28,19 +28,19 @@ function ModeCard({ to, icon, title, body, cta }: { to: string; icon: string; ti
 export default function Play() {
   return (
     <div>
-      <PageHeader title="Play" subtitle="Choose how you want to play." />
+      <PageHeader title="Spela" subtitle="Välj hur du vill spela." />
       <div className="grid gap-5 md:grid-cols-2">
-        <ModeCard to="/solo" icon="solo" title="Solo" body="Practise on your own, track your personal best and see how you improve over time." cta="Start drawing" />
+        <ModeCard to="/solo" icon="solo" title="Solo" body="Öva på egen hand, följ ditt personbästa och se hur du förbättras över tid." cta="Börja rita" />
         <ModeCard
           to="/multiplayer"
           icon="multi"
-          title="Local multiplayer"
-          body="2–12 players on one device, no time limit. With 3–6 players the top 2 meet in a final; with 7 or more it becomes a tournament with group stage, semifinals and a final."
-          cta="Play with friends"
+          title="Lokalt flerspelarläge"
+          body="2–12 spelare på en enhet, utan tidsgräns. Med 3–6 spelare möts de två bästa i en final. Med 7 eller fler blir det en turnering med gruppspel, semifinaler och final."
+          cta="Spela med vänner"
         />
       </div>
       <Card className="mt-8 p-6 sm:p-8">
-        <h3 className="font-display text-lg font-semibold">Tips for an accurate measurement</h3>
+        <h3 className="font-display text-lg font-semibold">Tips för en exakt mätning</h3>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
           {TIPS.map((t) => (
             <li key={t} className="flex gap-3 text-sm text-ink-2">
@@ -49,7 +49,7 @@ export default function Play() {
             </li>
           ))}
         </ul>
-        <p className="mt-5 text-xs text-mute">Online multiplayer is not available yet. All games are played locally on this device.</p>
+        <p className="mt-5 text-xs text-mute">Flerspelarläge online finns inte än. Alla spel spelas lokalt på den här enheten.</p>
       </Card>
     </div>
   )
