@@ -36,6 +36,7 @@ src/
       imageOps.ts         grayscale, resize, integral images, Sauvola threshold, morphology, components
       paper.ts            paper detection, quad + homography, aspect-ratio recovery, rectification
       circleDetector.ts   CircleDetector: finds the drawn circle, traces its stroke
+      contourGrouping.ts  links the contours of several pen strokes into one circle hypothesis
     analysis/
       geometry.ts         circle fits (algebraic + geometric LM), polygon & moment ellipse, harmonics
       circleAnalyzer.ts   CircleAnalyzer: r(θ) at 720 angles and all metrics
@@ -58,7 +59,7 @@ The detector needs a handful of operations (adaptive threshold, morphology, conn
 1. **Normalise resolution.** The longest side is scaled to 1000 px, so the photo's resolution doesn't change what is measured.
 2. **Paper and perspective.** The largest bright region is found with Otsu's threshold. If the whole sheet is visible as a clean quadrilateral, its true aspect ratio is recovered (Zhang & He, 2007). The sheet is then warped to a front-on rectangle, so a tilted camera isn't scored as an oval. If one pair of sheet edges is parallel in the photo, the focal length can't be recovered. In that case a typical phone focal length is assumed and the ratio snaps to A-series or Letter paper.
 3. **Ink.** Sauvola adaptive thresholding follows local brightness, so ink is still found under shadows and uneven light. A morphological closing then bridges tiny pen gaps.
-4. **Hypotheses.** A RANSAC circle fit is run for every sizeable ink component. This tolerates ruled lines, text or scribbles that touch the circle.
+4. **Hypotheses.** A RANSAC circle fit is run for every sizeable ink component. This tolerates ruled lines, text or scribbles that touch the circle. Circles drawn with several pen strokes are handled by contour grouping: the outlines of neighbouring strokes are linked into short chains, a circle is fitted to each chain, and every other stroke lying along that circle is added (`contourGrouping.ts`).
 5. **Tracing.** 720 rays are cast from each candidate's centre. The stroke is located along each ray with sub-pixel precision, and its **centre-line** is used, so pen thickness doesn't matter. Strokes broken into several pieces are traced as one circle.
 6. **Trust gate.** The analysis refuses rather than scores when:
    - less than 50 % of the outline is found,
