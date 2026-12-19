@@ -31,6 +31,7 @@
  */
 import { type Circle, type Point, TAU, fitCircleGeometric } from '../analysis/geometry'
 import { type BinaryImage, type GrayImage, type RGBAImage, boxBlur, close, components, resizeRGBA, sampleBinary, sauvola, toGray } from './imageOps'
+import { groupContours } from './contourGrouping'
 import { type Quad, detectFramedBoard, detectPaper, estimateAspect, rectify } from './paper'
 
 export const WORK_SIZE = 1000
@@ -613,6 +614,9 @@ function searchInk(image: RGBAImage, ink: BinaryImage, shading: Shading, hint: C
       const fit = ransacCircle(pts, minR, maxR, comp.label)
       if (fit && circleInsideImage(fit.circle, W, H)) hypotheses.push({ circle: fit.circle, band: 0.3 })
     }
+    // Circles drawn with several strokes: link the contours of neighbouring
+    // strokes into one circle (a single short arc says little about the circle).
+    for (const g of groupContours(ink, minR, maxR)) hypotheses.push({ circle: g.circle, band: 0.3 })
   }
   if (!hypotheses.length) return { ok: false, reason: 'no-circle', circle: null }
 
