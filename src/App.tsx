@@ -10,12 +10,12 @@ import StatisticsDashboard from './pages/StatisticsDashboard'
 import AttemptDetail from './pages/AttemptDetail'
 
 const NAV = [
-  { to: '/', label: 'Home', icon: 'home', end: true },
-  { to: '/play', label: 'Play', icon: 'play' },
+  { to: '/', label: 'Hem', icon: 'home', end: true },
+  { to: '/play', label: 'Spela', icon: 'play' },
   { to: '/solo', label: 'Solo', icon: 'solo' },
-  { to: '/multiplayer', label: 'Multiplayer', icon: 'multi' },
-  { to: '/leaderboard', label: 'Leaderboard', icon: 'trophy' },
-  { to: '/stats', label: 'Statistics', icon: 'chart' },
+  { to: '/multiplayer', label: 'Flerspelare', icon: 'multi' },
+  { to: '/leaderboard', label: 'Topplista', icon: 'trophy' },
+  { to: '/stats', label: 'Statistik', icon: 'chart' },
 ]
 
 function Logo() {
@@ -25,7 +25,7 @@ function Logo() {
         <rect width="64" height="64" rx="18" fill="#1c1c1e" />
         <circle cx="32" cy="32" r="17" fill="none" stroke="#1f9d63" strokeWidth="5" />
       </svg>
-      <span className="font-display text-[17px] font-semibold tracking-tight">Circle Challenge</span>
+      <span className="font-display text-[17px] font-semibold tracking-tight">Cirkelutmaningen</span>
     </NavLink>
   )
 }
@@ -40,7 +40,7 @@ export default function App() {
       <header className="sticky top-0 z-30 border-b border-line/60 bg-paper/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
           <Logo />
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
+          <nav className="hidden items-center gap-1 md:flex" aria-label="Huvudmeny">
             {NAV.map((n) => (
               <NavLink
                 key={n.to}
@@ -69,11 +69,11 @@ export default function App() {
       </main>
 
       <footer className="mx-auto hidden max-w-6xl px-5 pb-10 text-xs text-mute md:block">
-        All image processing happens on your device. Scores are stored locally in this browser.
+        All bildbehandling sker på din enhet. Poängen sparas lokalt i den här webbläsaren.
       </footer>
 
       {/* Mobile tab bar */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line/70 bg-paper/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden" aria-label="Main">
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line/70 bg-paper/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden" aria-label="Huvudmeny">
         <div className="grid grid-cols-6">
           {NAV.map((n) => (
             <NavLink
@@ -84,7 +84,7 @@ export default function App() {
             >
               <Icon name={n.icon} size={22} />
               <span className="max-w-full truncate px-0.5">
-                {n.label === 'Multiplayer' ? 'Friends' : n.label === 'Leaderboard' ? 'Ranks' : n.label === 'Statistics' ? 'Stats' : n.label}
+                {n.label === 'Flerspelare' ? 'Vänner' : n.label}
               </span>
             </NavLink>
           ))}

@@ -75,13 +75,13 @@ export interface DetectionFailure {
 export type DetectionResult = DetectionSuccess | DetectionFailure
 
 const MESSAGES: Record<DetectionFailureReason, string> = {
-  'too-small-image': 'The image is too small to analyse. Please use a photo at least 300 px wide.',
-  'low-contrast': 'The drawing is too faint. Try a darker pen and good, even lighting.',
-  'no-ink': 'We could not find any drawing in this image.',
-  'no-circle': 'We could not find a circle in this image. Make sure the circle is clearly visible and not cut off.',
-  incomplete: 'The circle seems incomplete or partly hidden. Draw a closed circle and keep it fully in the photo.',
-  'too-irregular': 'This shape is too irregular to be measured reliably as a circle.',
-  'too-small-circle': 'The circle is too small in the photo. Move closer so it fills a good part of the picture.',
+  'too-small-image': 'Bilden är för liten för att analyseras. Använd en bild som är minst 300 px bred.',
+  'low-contrast': 'Teckningen är för svag. Prova en mörkare penna och bra, jämnt ljus.',
+  'no-ink': 'Vi hittade ingen teckning i bilden.',
+  'no-circle': 'Vi hittade ingen cirkel i bilden. Se till att cirkeln syns tydligt och inte är avskuren.',
+  incomplete: 'Cirkeln verkar ofullständig eller delvis dold. Rita en sluten cirkel och få med hela i bilden.',
+  'too-irregular': 'Formen är för oregelbunden för att mätas pålitligt som en cirkel.',
+  'too-small-circle': 'Cirkeln är för liten i bilden. Gå närmare så att den fyller en bra del av bilden.',
 }
 
 function fail(reason: DetectionFailureReason, image: RGBAImage | null, searchCircle: Circle | null = null): DetectionFailure {
@@ -716,7 +716,7 @@ export function detectCircle(input: RGBAImage, opts: DetectOptions = {}): Detect
   const { best, others } = found.search
   const minDim = Math.min(image.width, image.height)
   const minR = Math.max(12, minDim * 0.04)
-  if (others) warnings.push('More than one circle was found. The most complete, prominent one was analysed — check the overlay.')
+  if (others) warnings.push('Mer än en cirkel hittades. Den mest kompletta och tydliga analyserades. Kontrollera markeringen.')
 
   // ── 6. Trust decision ────────────────────────────────────────────────
   if (best.circle.r < minR) return fail('too-small-circle', image, best.circle)
@@ -727,14 +727,14 @@ export function detectCircle(input: RGBAImage, opts: DetectOptions = {}): Detect
   // Strokes recovered only from faint traces count a little less towards confidence.
   const solid = best.coverage - (0.5 * best.faint) / RAYS
   const confidence = Math.max(0, Math.min(1, ((solid - 0.5) / 0.45) * (1 - best.ambiguity) * Math.exp(-best.rmsPct / 25)))
-  if (best.coverage < 0.95) warnings.push(`Only ${Math.round(best.coverage * 100)}% of the outline was found. Gaps lower the score.`)
-  if (best.faint > RAYS * 0.05) warnings.push('Part of the stroke is very faint (glare or a dry pen?). Check that the overlay follows your stroke.')
-  if (best.ambiguity > 0.15) warnings.push('Other lines run close to the circle. Check that the overlay follows your stroke.')
-  if (best.filled) warnings.push('The circle looks filled in; its outer edge was measured.')
-  if (!perspectiveCorrected && !paper.mask) warnings.push('Paper edges not visible, so no perspective correction was applied. Photograph from directly above for a fair result.')
+  if (best.coverage < 0.95) warnings.push(`Bara ${Math.round(best.coverage * 100)} % av konturen hittades. Luckor sänker poängen.`)
+  if (best.faint > RAYS * 0.05) warnings.push('En del av linjen är väldigt svag (reflex eller en torr penna?). Kontrollera att markeringen följer din linje.')
+  if (best.ambiguity > 0.15) warnings.push('Andra linjer går nära cirkeln. Kontrollera att markeringen följer din linje.')
+  if (best.filled) warnings.push('Cirkeln ser ifylld ut, så dess ytterkant mättes.')
+  if (!perspectiveCorrected && !paper.mask) warnings.push('Pappersets kanter syns inte, så ingen perspektivkorrigering gjordes. Fota rakt ovanifrån för ett rättvist resultat.')
   else if (!perspectiveCorrected && opts.perspective !== false)
-    warnings.push('Only part of the sheet is visible, so no perspective correction was applied. Photograph from directly above for a fair result.')
-  if (boardFound) warnings.push('Whiteboard frame found; the photo was straightened using the board.')
+    warnings.push('Bara en del av arket syns, så ingen perspektivkorrigering gjordes. Fota rakt ovanifrån för ett rättvist resultat.')
+  if (boardFound) warnings.push('Whiteboardens ram hittades, och bilden rätades upp med hjälp av tavlan.')
 
   const { polylines, closed } = traceToPolylines(best)
   return {

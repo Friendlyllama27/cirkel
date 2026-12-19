@@ -59,8 +59,8 @@ export function readImageSize(bytes: Uint8Array): { width: number; height: numbe
 
 /** Returns an error message if the image is too large to process safely, else null. */
 export function checkImageLimits(byteLength: number, size: { width: number; height: number } | null): string | null {
-  if (byteLength > MAX_FILE_BYTES) return 'This image file is too large (max 40 MB). Please use a smaller photo.'
+  if (byteLength > MAX_FILE_BYTES) return 'Bildfilen är för stor (max 40 MB). Använd en mindre bild.'
   if (size && (size.width > MAX_SIDE || size.height > MAX_SIDE || size.width * size.height > MAX_PIXELS))
-    return 'This image is too large to analyse (max 80 megapixels). Please use a smaller photo.'
+    return 'Bilden är för stor för att analyseras (max 80 megapixlar). Använd en mindre bild.'
   return null
 }

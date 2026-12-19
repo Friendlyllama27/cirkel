@@ -6,9 +6,9 @@ import { byDate } from '../lib/stats'
 import { useStore } from '../lib/storage/localStore'
 
 const STEPS = [
-  { n: '1', title: 'Find the circle', body: 'The paper is located and straightened, the ink is separated from shadows and clutter, and your stroke is traced.' },
-  { n: '2', title: 'Fit the ideal', body: 'A least-squares fit finds the best centre; 720 radii are measured around your stroke.' },
-  { n: '3', title: 'Score the shape', body: 'Radial deviation, ovalness, jaggedness and gaps are combined into one fair, size-independent score.' },
+  { n: '1', title: 'Hitta cirkeln', body: 'Papperet hittas och rätas upp, bläcket skiljs från skuggor och annat, och din linje följs runt.' },
+  { n: '2', title: 'Anpassa idealet', body: 'En anpassning med minsta kvadratmetoden hittar bästa centrum, och 720 radier mäts runt din linje.' },
+  { n: '3', title: 'Poängsätt formen', body: 'Radiell avvikelse, ovalitet, taggighet och luckor vägs ihop till en rättvis poäng som inte beror på storleken.' },
 ]
 
 export default function Home() {
@@ -29,16 +29,16 @@ export default function Home() {
         </div>
         <div className="animate-fade-up">
           <div className="mx-auto mb-6 inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1 text-xs font-medium text-ink-2 shadow-card">
-            <span className="h-1.5 w-1.5 rounded-full bg-good" /> Real computer vision · runs on your device
+            <span className="h-1.5 w-1.5 rounded-full bg-good" /> Riktigt datorseende · körs på din enhet
           </div>
-          <h1 className="mx-auto max-w-3xl font-display text-5xl font-semibold tracking-tight text-balance sm:text-7xl">How perfect is your circle?</h1>
-          <p className="mx-auto mt-5 max-w-xl text-lg text-ink-2 text-balance sm:text-xl">Draw it. Upload it. Discover how close to perfect you are.</p>
+          <h1 className="mx-auto max-w-3xl font-display text-5xl font-semibold tracking-tight text-balance sm:text-7xl">Hur perfekt är din cirkel?</h1>
+          <p className="mx-auto mt-5 max-w-xl text-lg text-ink-2 text-balance sm:text-xl">Rita den. Ladda upp den. Se hur nära perfekt du kommer.</p>
           <div className="mt-9 flex flex-wrap justify-center gap-3">
             <LinkButton to="/solo" size="lg">
-              <Icon name="camera" /> Start Drawing
+              <Icon name="camera" /> Börja rita
             </LinkButton>
             <LinkButton to="/multiplayer" size="lg" variant="secondary">
-              <Icon name="multi" /> Play With Friends
+              <Icon name="multi" /> Spela med vänner
             </LinkButton>
           </div>
         </div>
@@ -47,23 +47,23 @@ export default function Home() {
       {/* Personal summary */}
       <section className="grid gap-4 sm:grid-cols-3">
         <Card className="animate-fade-up p-6">
-          <div className="text-xs font-medium uppercase tracking-wider text-mute">Personal best</div>
+          <div className="text-xs font-medium uppercase tracking-wider text-mute">Personbästa</div>
           <div className="tabular mt-2 font-display text-5xl font-semibold tracking-tight">{mine.length ? best.toFixed(1) : '—'}</div>
-          <div className="mt-1 text-sm text-mute">{mine.length ? 'out of 100' : 'No attempts yet'}</div>
+          <div className="mt-1 text-sm text-mute">{mine.length ? 'av 100' : 'Inga försök än'}</div>
         </Card>
         <Card className="animate-fade-up p-6 [animation-delay:60ms]">
-          <div className="text-xs font-medium uppercase tracking-wider text-mute">Attempts</div>
+          <div className="text-xs font-medium uppercase tracking-wider text-mute">Försök</div>
           <div className="tabular mt-2 font-display text-5xl font-semibold tracking-tight">{mine.length}</div>
           <div className="mt-1 text-sm text-mute">
-            {state.attempts.length - mine.length > 0 ? `+${state.attempts.length - mine.length} by friends on this device` : 'Solo attempts'}
+            {state.attempts.length - mine.length > 0 ? `+${state.attempts.length - mine.length} av vänner på den här enheten` : 'Soloförsök'}
           </div>
         </Card>
         <Card className="animate-fade-up p-6 [animation-delay:120ms]">
           <div className="flex items-center justify-between">
-            <div className="text-xs font-medium uppercase tracking-wider text-mute">Recent scores</div>
+            <div className="text-xs font-medium uppercase tracking-wider text-mute">Senaste poäng</div>
             {recent.length > 0 && (
               <Link to="/leaderboard" className="text-xs font-medium text-ink-2 hover:underline">
-                Leaderboard
+                Topplista
               </Link>
             )}
           </div>
@@ -79,7 +79,7 @@ export default function Home() {
               ))}
             </ul>
           ) : (
-            <p className="mt-3 text-sm text-mute">Your latest scores will show up here.</p>
+            <p className="mt-3 text-sm text-mute">Dina senaste poäng visas här.</p>
           )}
         </Card>
       </section>
@@ -87,8 +87,8 @@ export default function Home() {
       {/* Evaluation preview */}
       <section>
         <div className="mb-8 text-center">
-          <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Scored by geometry, not guesswork</h2>
-          <p className="mx-auto mt-3 max-w-xl text-ink-2">Play with the sliders: this outline is measured live by the same algorithm that scores your photos.</p>
+          <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Bedömd med geometri, inte gissningar</h2>
+          <p className="mx-auto mt-3 max-w-xl text-ink-2">Testa reglagen: den här konturen mäts live av samma algoritm som poängsätter dina bilder.</p>
         </div>
         <Card className="p-6 sm:p-10">
           <ScoringPreview />

@@ -4,6 +4,7 @@ import Countdown from '../components/Countdown'
 import ResultsDashboard from '../components/ResultsDashboard'
 import { ScoreDial } from '../components/charts'
 import { Button, Card, Icon, PageHeader, ScoreBadge, Segmented } from '../components/ui'
+import { ratingLabel } from '../lib/analysis/scoreCalculator'
 import { attemptFromResult } from '../lib/attempts'
 import type { AnalysisSuccess } from '../lib/pipeline'
 import { scoreColor } from '../lib/render'
@@ -20,16 +21,16 @@ const MAX_PLAYERS = MAX_GAME_PLAYERS
 function Setup({ initialNames, onStart }: { initialNames?: string[]; onStart: (names: string[], rounds: number) => void }) {
   const [names, setNames] = useState<string[]>(initialNames?.length ? initialNames : ['', ''])
   const [rounds, setRounds] = useState<'1' | '2' | '3'>('1')
-  const cleaned = names.map((n, i) => n.trim() || `Player ${i + 1}`)
+  const cleaned = names.map((n, i) => n.trim() || `Spelare ${i + 1}`)
   const dupes = new Set(cleaned.map((n) => n.toLowerCase())).size !== cleaned.length
   const isTournament = names.length >= TOURNAMENT_MIN_PLAYERS
   return (
     <div className="mx-auto max-w-xl">
       <Card className="animate-fade-up p-6 sm:p-8">
-        <h2 className="font-display text-2xl font-semibold tracking-tight">New game</h2>
+        <h2 className="font-display text-2xl font-semibold tracking-tight">Nytt spel</h2>
         <p className="mt-1 text-sm text-mute">
-          2–{MAX_PLAYERS} players, one device, no time limit. Everyone draws on their own sheet when it’s their turn. With {TOURNAMENT_MIN_PLAYERS} or more players it becomes a
-          tournament.
+          2–{MAX_PLAYERS} spelare, en enhet, ingen tidsgräns. Alla ritar på sitt eget ark när det är deras tur. Med {TOURNAMENT_MIN_PLAYERS} eller fler spelare blir det en
+          turnering.
         </p>
         <div className="mt-6 space-y-2.5">
           {names.map((n, i) => (
@@ -38,14 +39,14 @@ function Setup({ initialNames, onStart }: { initialNames?: string[]; onStart: (n
               <input
                 value={n}
                 maxLength={24}
-                placeholder={`Player ${i + 1}`}
-                aria-label={`Player ${i + 1} name`}
+                placeholder={`Spelare ${i + 1}`}
+                aria-label={`Namn på spelare ${i + 1}`}
                 onChange={(e) => setNames((xs) => xs.map((x, j) => (j === i ? e.target.value : x)))}
                 className="h-11 flex-1 rounded-full border border-line bg-paper px-4 outline-none transition-colors focus:border-ink focus:bg-card"
               />
               <button
                 type="button"
-                aria-label={`Remove player ${i + 1}`}
+                aria-label={`Ta bort spelare ${i + 1}`}
                 disabled={names.length <= MIN_PLAYERS}
                 onClick={() => setNames((xs) => xs.filter((_, j) => j !== i))}
                 className="flex h-11 w-11 items-center justify-center rounded-full text-mute hover:bg-ink/5 disabled:opacity-25"
@@ -56,16 +57,16 @@ function Setup({ initialNames, onStart }: { initialNames?: string[]; onStart: (n
           ))}
         </div>
         <Button variant="ghost" className="mt-3" disabled={names.length >= MAX_PLAYERS} onClick={() => setNames((xs) => [...xs, ''])}>
-          <Icon name="plus" size={18} /> Add player {names.length >= MAX_PLAYERS && `(max ${MAX_PLAYERS})`}
+          <Icon name="plus" size={18} /> Lägg till spelare {names.length >= MAX_PLAYERS && `(max ${MAX_PLAYERS})`}
         </Button>
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6">
           {isTournament ? (
             <div className="max-w-xs text-sm text-ink-2">
-              <b className="text-ink">Tournament</b> · group stage (2 circles each, random order), top 4 to the semifinals, then a 1 vs 1 final.
+              <b className="text-ink">Turnering</b> · gruppspel (2 cirklar var, slumpad ordning), de 4 bästa till semifinal, sedan en final 1 mot 1.
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-3 text-sm">
-              <span className="text-ink-2">Rounds</span>
+              <span className="text-ink-2">Omgångar</span>
               <Segmented
                 value={rounds}
                 onChange={setRounds}
@@ -75,14 +76,14 @@ function Setup({ initialNames, onStart }: { initialNames?: string[]; onStart: (n
                   { value: '3', label: '3' },
                 ]}
               />
-              {names.length >= FINAL_MIN_PLAYERS && <span className="text-ink-2">+ final for the top 2</span>}
+              {names.length >= FINAL_MIN_PLAYERS && <span className="text-ink-2">+ final för de 2 bästa</span>}
             </div>
           )}
           <Button size="lg" disabled={dupes} onClick={() => onStart(cleaned, Number(rounds))}>
-            {isTournament ? 'Start tournament' : 'Start game'} <Icon name="arrow" />
+            {isTournament ? 'Starta turnering' : 'Starta spel'} <Icon name="arrow" />
           </Button>
         </div>
-        {dupes && <p className="mt-3 text-sm text-bad">Each player needs a different name.</p>}
+        {dupes && <p className="mt-3 text-sm text-bad">Alla spelare måste ha olika namn.</p>}
       </Card>
     </div>
   )
@@ -275,10 +276,10 @@ export default function MultiplayerGame() {
             <div className="text-center md:text-left">
               <div className="text-sm font-medium uppercase tracking-widest text-mute">{last.attempt.playerName}</div>
               <h2 className="mt-1 font-display text-4xl font-semibold tracking-tight" style={{ color: scoreColor(last.attempt.score) }}>
-                {last.attempt.rating}
+                {ratingLabel(last.attempt.rating)}
               </h2>
               <p className="mt-2 text-ink-2">
-                RMS deviation {last.attempt.metrics.rmsDeviationPct.toFixed(2)}% · ellipticity {last.attempt.metrics.ellipticityPct.toFixed(1)}%
+                RMS-avvikelse {last.attempt.metrics.rmsDeviationPct.toFixed(2)}% · ellipticitet {last.attempt.metrics.ellipticityPct.toFixed(1)}%
               </p>
               {outcome && (
                 <div className="mt-4 rounded-2xl bg-paper px-4 py-3">
@@ -289,15 +290,15 @@ export default function MultiplayerGame() {
               <div className="mt-6 flex flex-wrap justify-center gap-3 md:justify-start">
                 {isOver ? (
                   <Button size="lg" onClick={() => setStage('handoff')}>
-                    See final results <Icon name="trophy" />
+                    Se slutresultatet <Icon name="trophy" />
                   </Button>
                 ) : (
                   <Button size="lg" onClick={() => setStage('handoff')}>
-                    Next: {nextName} <Icon name="arrow" />
+                    Nästa: {nextName} <Icon name="arrow" />
                   </Button>
                 )}
                 <Button variant="secondary" size="lg" onClick={() => setDetails((d) => !d)}>
-                  {details ? 'Hide details' : 'Show details'}
+                  {details ? 'Dölj detaljer' : 'Visa detaljer'}
                 </Button>
               </div>
             </div>
@@ -317,7 +318,7 @@ export default function MultiplayerGame() {
           </Card>
         )}
         <Card className="p-5 sm:p-6">
-          <h3 className="mb-1 font-display text-lg font-semibold">Standings</h3>
+          <h3 className="mb-1 font-display text-lg font-semibold">Ställning</h3>
           <StandingsTable standings={standings} rounds={resultGame.rounds} highlight={last.finalBefore ? undefined : last.playerIndex} />
         </Card>
       </div>
@@ -329,24 +330,24 @@ export default function MultiplayerGame() {
     const standings = gameStandings(finished, state.attempts)
     const fin = finalOf(finished)
     const champion = fin?.final.winner ?? null
-    const rounds = `${finished.rounds} round${finished.rounds > 1 ? 's' : ''}`
+    const rounds = `${finished.rounds} ${finished.rounds > 1 ? 'omgångar' : 'omgång'}`
     return (
       <div>
         <PageHeader
-          title="Final results"
+          title="Slutresultat"
           subtitle={
             champion !== null
-              ? `${finished.players.length} players · ${rounds}, then a final for the top 2`
-              : `${finished.players.length} players · ${rounds} · ranked by average score`
+              ? `${finished.players.length} spelare · ${rounds}, sedan en final för de 2 bästa`
+              : `${finished.players.length} spelare · ${rounds} · rankade efter snittpoäng`
           }
         />
         {fin && champion !== null ? (
           <div className="mb-6 grid gap-6 md:grid-cols-[1fr_minmax(0,22rem)]">
             <Card className="flex flex-col items-center justify-center px-4 py-10 text-center">
-              <div className="text-sm font-medium uppercase tracking-widest text-mute">Winner</div>
+              <div className="text-sm font-medium uppercase tracking-widest text-mute">Vinnare</div>
               <div className="mt-2 font-display text-4xl font-semibold tracking-tight sm:text-5xl">{finished.players[champion].name}</div>
               <div className="mt-2 text-ink-2">
-                Won the final against {finished.players[fin.final.order[0] === champion ? fin.final.order[1] : fin.final.order[0]].name} with{' '}
+                Vann finalen mot {finished.players[fin.final.order[0] === champion ? fin.final.order[1] : fin.final.order[0]].name} med{' '}
                 <span className="tabular font-semibold" style={{ color: scoreColor(fin.final.target!) }}>
                   {fin.final.target!.toFixed(1)}
                 </span>
@@ -358,13 +359,13 @@ export default function MultiplayerGame() {
           </div>
         ) : (
           <Card className="mb-6 overflow-hidden px-4 pt-10 sm:px-10">
-            <div className="mb-2 text-center text-sm font-medium uppercase tracking-widest text-mute">Winner</div>
+            <div className="mb-2 text-center text-sm font-medium uppercase tracking-widest text-mute">Vinnare</div>
             <div className="mb-8 text-center font-display text-4xl font-semibold tracking-tight sm:text-5xl">{standings[0].name}</div>
             <Podium standings={standings} />
           </Card>
         )}
         <Card className="mb-6 p-5 sm:p-6">
-          <h3 className="mb-1 font-display text-lg font-semibold">Leaderboard</h3>
+          <h3 className="mb-1 font-display text-lg font-semibold">Resultattavla</h3>
           <StandingsTable standings={standings} rounds={finished.rounds} />
         </Card>
         <div className="flex flex-wrap justify-center gap-3">
@@ -378,7 +379,7 @@ export default function MultiplayerGame() {
               )
             }
           >
-            <Icon name="refresh" /> Rematch
+            <Icon name="refresh" /> Returmatch
           </Button>
           <Button
             size="lg"
@@ -388,7 +389,7 @@ export default function MultiplayerGame() {
               setViewGameId(null)
             }}
           >
-            Change players
+            Byt spelare
           </Button>
           <Button
             size="lg"
@@ -398,7 +399,7 @@ export default function MultiplayerGame() {
               setViewGameId(null)
             }}
           >
-            New game
+            Nytt spel
           </Button>
         </div>
       </div>
@@ -413,11 +414,11 @@ export default function MultiplayerGame() {
       .slice(0, 5)
     return (
       <div>
-        <PageHeader title="Play with friends" subtitle="Local multiplayer on one device. Take turns, no time limit, and find out who draws the roundest circle." />
+        <PageHeader title="Spela med vänner" subtitle="Lokalt flerspelarläge på en enhet. Turas om, utan tidsgräns, och ta reda på vem som ritar den rundaste cirkeln." />
         <Setup key={setupNames?.join('|') ?? 'new'} initialNames={setupNames} onStart={(n, r) => start(n, r)} />
         {recent.length > 0 && (
           <div className="mx-auto mt-8 max-w-xl">
-            <h3 className="mb-2 px-1 text-sm font-medium text-mute">Recent games</h3>
+            <h3 className="mb-2 px-1 text-sm font-medium text-mute">Senaste spel</h3>
             <Card className="p-2">
               {recent.map((g) => {
                 if (g.format === 'tournament') {
@@ -426,7 +427,7 @@ export default function MultiplayerGame() {
                   return (
                     <button key={g.id} onClick={() => setViewGameId(g.id)} className="flex w-full items-center justify-between rounded-2xl px-4 py-3 text-left hover:bg-paper">
                       <span className="min-w-0 truncate">
-                        <b>{v.champion !== null ? g.players[v.champion].name : '—'}</b> <span className="text-mute">won the tournament · {g.players.length} players</span>
+                        <b>{v.champion !== null ? g.players[v.champion].name : '—'}</b> <span className="text-mute">vann turneringen · {g.players.length} spelare</span>
                       </span>
                       {v.final?.target != null && <ScoreBadge score={v.final.target} />}
                     </button>
@@ -438,7 +439,7 @@ export default function MultiplayerGame() {
                   return (
                     <button key={g.id} onClick={() => setViewGameId(g.id)} className="flex w-full items-center justify-between rounded-2xl px-4 py-3 text-left hover:bg-paper">
                       <span className="min-w-0 truncate">
-                        <b>{g.players[champ.winner].name}</b> <span className="text-mute">won the final · {g.players.map((p) => p.name).join(', ')}</span>
+                        <b>{g.players[champ.winner].name}</b> <span className="text-mute">vann finalen · {g.players.map((p) => p.name).join(', ')}</span>
                       </span>
                       <ScoreBadge score={champ.target!} />
                     </button>
@@ -446,7 +447,7 @@ export default function MultiplayerGame() {
                 return (
                   <button key={g.id} onClick={() => setViewGameId(g.id)} className="flex w-full items-center justify-between rounded-2xl px-4 py-3 text-left hover:bg-paper">
                     <span className="min-w-0 truncate">
-                      <b>{s[0]?.name}</b> <span className="text-mute">won · {g.players.map((p) => p.name).join(', ')}</span>
+                      <b>{s[0]?.name}</b> <span className="text-mute">vann · {g.players.map((p) => p.name).join(', ')}</span>
                     </span>
                     {s[0] && <ScoreBadge score={s[0].average} />}
                   </button>
@@ -471,43 +472,43 @@ export default function MultiplayerGame() {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="text-sm text-mute">
           {finalTurn
-            ? `Final · ${g.players[fin!.final.order[0]].name} vs ${g.players[fin!.final.order[1]].name}`
-            : `Round ${g.turn.round + 1} of ${g.rounds} · Turn ${g.turn.player + 1} of ${g.players.length}`}
+            ? `Final · ${g.players[fin!.final.order[0]].name} mot ${g.players[fin!.final.order[1]].name}`
+            : `Omgång ${g.turn.round + 1} av ${g.rounds} · Tur ${g.turn.player + 1} av ${g.players.length}`}
         </div>
         <Button
           variant="ghost"
           size="sm"
           onClick={() => {
-            if (confirm('End this game? Scores already played are kept in the statistics.')) store.deleteGame(g.id)
+            if (confirm('Avsluta spelet? Poäng som redan spelats finns kvar i statistiken.')) store.deleteGame(g.id)
           }}
         >
-          End game
+          Avsluta spel
         </Button>
       </div>
 
       {stage === 'handoff' || stage === 'countdown' ? (
         <Card className="animate-fade-up px-6 py-14 text-center sm:py-20">
-          <div className="text-sm font-medium uppercase tracking-[0.25em] text-mute">{finalTurn ? 'Final · ' : ''}Pass the device to</div>
+          <div className="text-sm font-medium uppercase tracking-[0.25em] text-mute">{finalTurn ? 'Final · ' : ''}Ge enheten till</div>
           <div className="mt-3 font-display text-5xl font-semibold tracking-tight sm:text-6xl">{player.name}</div>
           <p className="mx-auto mt-4 max-w-md text-ink-2">
-            {finalTurn ? finalBrief(g.players, fin!.final, finalTurn) : 'Get your pen and a blank sheet ready, then draw one circle. There’s no time limit, so take your time.'}
+            {finalTurn ? finalBrief(g.players, fin!.final, finalTurn) : 'Ta fram pennan och ett tomt ark och rita en cirkel. Det finns ingen tidsgräns, så ta den tid du behöver.'}
           </p>
           <Button size="lg" className="mt-8" onClick={() => setStage('countdown')}>
-            I’m ready <Icon name="play" />
+            Jag är redo <Icon name="play" />
           </Button>
         </Card>
       ) : (
         <div className="space-y-5">
           <Card className="animate-fade-up p-5 sm:p-6">
-            <div className="text-sm text-mute">Draw your circle now. No time limit.</div>
+            <div className="text-sm text-mute">Rita din cirkel nu. Ingen tidsgräns.</div>
             <div className="font-display text-2xl font-semibold">{player.name}</div>
             {finalTurn?.toBeat !== undefined && (
               <div className="mt-1 text-sm text-ink-2">
-                Score to beat: <b className="tabular">{finalTurn.toBeat.toFixed(1)}</b>
+                Poäng att slå: <b className="tabular">{finalTurn.toBeat.toFixed(1)}</b>
               </div>
             )}
           </Card>
-          <AnalysisFlow key={`${g.id}-${g.turn.player}-${g.turn.round}-${g.finalDraws?.length ?? 0}`} onResult={onResult(g)} title={`${player.name}, photograph your circle`} />
+          <AnalysisFlow key={`${g.id}-${g.turn.player}-${g.turn.round}-${g.finalDraws?.length ?? 0}`} onResult={onResult(g)} title={`${player.name}, fota din cirkel`} />
         </div>
       )}
 
@@ -517,8 +518,8 @@ export default function MultiplayerGame() {
         </Card>
       )}
       <Card className="mt-6 p-5 sm:p-6">
-        <h3 className="mb-1 font-display text-lg font-semibold">Standings</h3>
-        {g.finalStarter !== undefined && !fin && <p className="mb-2 text-xs text-mute">The top 2 after the rounds play a final.</p>}
+        <h3 className="mb-1 font-display text-lg font-semibold">Ställning</h3>
+        {g.finalStarter !== undefined && !fin && <p className="mb-2 text-xs text-mute">De 2 bästa efter omgångarna spelar en final.</p>}
         <StandingsTable standings={standings} rounds={g.rounds} />
       </Card>
     </div>
@@ -529,9 +530,9 @@ type Players = Game['players']
 
 function finalBrief(players: Players, f: FinalState, t: { player: number; opponent?: number; toBeat?: number }) {
   const name = (i: number) => players[i].name
-  if (f.draws.length === 0) return `The top 2 meet in the final. The draw decided that ${name(t.player)} starts. One circle each to begin, no time limit.`
-  if (f.draws.length === 1) return `${name(t.opponent!)} drew ${t.toBeat!.toFixed(1)}. Now it’s your circle.`
-  return `${name(t.opponent!)} leads with ${t.toBeat!.toFixed(1)}. Beat it to take the lead, otherwise ${name(t.opponent!)} wins the final.`
+  if (f.draws.length === 0) return `De 2 bästa möts i finalen. Lottningen avgjorde att ${name(t.player)} börjar. En cirkel var till att börja med, ingen tidsgräns.`
+  if (f.draws.length === 1) return `${name(t.opponent!)} fick ${t.toBeat!.toFixed(1)}. Nu är det din tur.`
+  return `${name(t.opponent!)} leder med ${t.toBeat!.toFixed(1)}. Slå det för att ta ledningen, annars vinner ${name(t.opponent!)} finalen.`
 }
 
 /** What just happened in (or before) the final, shown after a circle. */
@@ -539,15 +540,15 @@ function finalOutcome(players: Players, before: FinalState | null, after: FinalS
   const name = (i: number) => players[i].name
   if (!before)
     return {
-      title: `Final: ${name(after.order[0])} vs ${name(after.order[1])}`,
-      body: `The top 2 after the rounds meet in the final. ${name(after.order[0])} starts (random draw).`,
+      title: `Final: ${name(after.order[0])} mot ${name(after.order[1])}`,
+      body: `De 2 bästa efter omgångarna möts i finalen. ${name(after.order[0])} börjar (lottat).`,
     }
   if (!next) {
     const loser = after.order[0] === after.winner ? after.order[1] : after.order[0]
-    return { title: `${name(after.winner!)} wins the final!`, body: `${name(loser)} couldn’t beat ${after.target!.toFixed(1)}.` }
+    return { title: `${name(after.winner!)} vinner finalen!`, body: `${name(loser)} kunde inte slå ${after.target!.toFixed(1)}.` }
   }
   const lastDraw = after.draws[after.draws.length - 1]
-  if (lastDraw.outcome === 'takes-lead') return { title: `${name(lastDraw.player)} takes the lead!`, body: `${name(next.player)} now has to beat ${next.toBeat!.toFixed(1)}.` }
-  if (after.draws.length === 2) return { title: `${name(after.leader!)} leads`, body: `${name(next.player)} gets another chance to beat ${next.toBeat!.toFixed(1)}.` }
+  if (lastDraw.outcome === 'takes-lead') return { title: `${name(lastDraw.player)} tar ledningen!`, body: `${name(next.player)} måste nu slå ${next.toBeat!.toFixed(1)}.` }
+  if (after.draws.length === 2) return { title: `${name(after.leader!)} leder`, body: `${name(next.player)} får en ny chans att slå ${next.toBeat!.toFixed(1)}.` }
   return null
 }

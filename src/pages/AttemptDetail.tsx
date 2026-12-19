@@ -15,19 +15,19 @@ export default function AttemptDetail() {
     const mine = state.attempts.filter((a) => a.playerId === attempt.playerId).sort(byDate)
     const idx = mine.findIndex((a) => a.id === attempt.id)
     const out: Comparison[] = []
-    if (idx > 0) out.push({ label: 'vs previous', attempt: mine[idx - 1] })
+    if (idx > 0) out.push({ label: 'mot förra', attempt: mine[idx - 1] })
     const best = mine.reduce((b, a) => (a.score > b.score ? a : b), mine[0])
-    if (best && best.id !== attempt.id && best.id !== mine[idx - 1]?.id) out.push({ label: 'vs best', attempt: best })
+    if (best && best.id !== attempt.id && best.id !== mine[idx - 1]?.id) out.push({ label: 'mot bästa', attempt: best })
     return out
   }, [attempt, state.attempts])
 
-  if (!attempt) return <EmptyState title="Attempt not found" body="It may have been deleted." action={<LinkButton to="/stats">Back to statistics</LinkButton>} />
+  if (!attempt) return <EmptyState title="Försöket hittades inte" body="Det kan ha raderats." action={<LinkButton to="/stats">Tillbaka till statistiken</LinkButton>} />
 
   return (
     <div>
       <div className="mb-6 flex items-center justify-between">
         <Button variant="ghost" size="sm" onClick={() => nav(-1)}>
-          ← Back
+          ← Tillbaka
         </Button>
         <span className="text-sm text-mute">{formatDate(attempt.createdAt)}</span>
       </div>
@@ -39,13 +39,13 @@ export default function AttemptDetail() {
           <Button
             variant="danger"
             onClick={() => {
-              if (confirm('Delete this attempt?')) {
+              if (confirm('Radera det här försöket?')) {
                 store.deleteAttempt(attempt.id)
                 nav(-1)
               }
             }}
           >
-            Delete attempt
+            Radera försöket
           </Button>
         }
       />

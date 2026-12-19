@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import type { Attempt } from '../lib/storage/types'
+import { ratingLabel } from '../lib/analysis/scoreCalculator'
 import { ScoreBadge, formatDate } from './ui'
 
 export default function AttemptList({ attempts, showPlayer = false, bestId }: { attempts: Attempt[]; showPlayer?: boolean; bestId?: string }) {
@@ -19,12 +20,12 @@ export default function AttemptList({ attempts, showPlayer = false, bestId }: { 
             )}
             <div className="min-w-0 flex-1">
               <div className="truncate font-medium">
-                {showPlayer ? a.playerName : a.rating}
-                {a.id === bestId && <span className="ml-2 rounded-full bg-good/10 px-2 py-0.5 text-xs font-semibold text-good">Best</span>}
+                {showPlayer ? a.playerName : ratingLabel(a.rating)}
+                {a.id === bestId && <span className="ml-2 rounded-full bg-good/10 px-2 py-0.5 text-xs font-semibold text-good">Bäst</span>}
               </div>
               <div className="truncate text-xs text-mute">
-                {showPlayer && `${a.rating} · `}
-                {formatDate(a.createdAt)} · RMS {a.metrics.rmsDeviationPct.toFixed(2)}%{a.mode === 'multiplayer' ? ' · party game' : ''}
+                {showPlayer && `${ratingLabel(a.rating)} · `}
+                {formatDate(a.createdAt)} · RMS {a.metrics.rmsDeviationPct.toFixed(2)}%{a.mode === 'multiplayer' ? ' · sällskapsspel' : ''}
               </div>
             </div>
             <ScoreBadge score={a.score} />

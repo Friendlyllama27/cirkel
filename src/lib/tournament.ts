@@ -277,7 +277,7 @@ function makeMatch(stage: 'semi1' | 'semi2', players: [number, number], seeds: [
 }
 
 export const STAGE_LABEL: Record<Stage, string> = {
-  group: 'Group stage',
+  group: 'Gruppspel',
   semi1: 'Semifinal 1',
   semi2: 'Semifinal 2',
   final: 'Final',

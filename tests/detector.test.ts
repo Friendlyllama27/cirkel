@@ -145,7 +145,7 @@ describe('detector: synthetic photos', () => {
     const res = detectCircle(photograph({ paper: { ...A4, strokes }, width: 1000, height: 707, noise: 4 }))
     const { m } = scoreOf(res)
     expect(m.meanRadius).toBeGreaterThan(240)
-    expect(res.ok && res.warnings.some((w) => w.includes('More than one circle'))).toBe(true)
+    expect(res.ok && res.warnings.some((w) => w.includes('Mer än en cirkel'))).toBe(true)
   })
 
   it('a broken (dashed-gap) stroke is still traced around the whole circle', () => {

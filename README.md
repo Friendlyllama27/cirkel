@@ -1,125 +1,133 @@
-# Circle Challenge
+# Cirkelutmaningen
 
-**How perfect is your circle?** Draw a circle on paper, photograph it, and the app measures how close it is to a mathematically perfect circle. Play solo to beat your personal best, or pass one device around in a local party game with 2–8 players.
+**Hur perfekt är din cirkel?** Rita en cirkel på papper eller whiteboard, fota den, och appen mäter hur nära en matematiskt perfekt cirkel den är. Spela solo för att slå ditt personbästa, eller skicka runt en enhet i ett sällskapsspel för 2–12 spelare.
 
-Everything runs in the browser. Photos never leave the device.
+Allt körs i webbläsaren. Bilderna lämnar aldrig enheten.
 
-## Getting started
+Appen finns live på https://friendlyllama27.github.io/cirkel/.
+
+## Kom igång
 
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # unit tests: scoring math + detector on synthetic photos
-npm run build      # static site in dist/ (works on any static host)
+npm test           # enhetstester: poängmatematik + detektorn på syntetiska bilder
+npm run build      # statisk sajt i dist/ (fungerar på vilken statisk webbhost som helst)
 ```
 
-End-to-end tests (Playwright, desktop and mobile viewports):
+End-to-end-tester (Playwright, dator- och mobilstorlek):
 
 ```bash
-npx playwright install chromium   # once
-npx playwright test               # builds, serves and drives the real app
-# or with a preinstalled Chromium: PW_CHROMIUM=/path/to/chrome npx playwright test
+npx playwright install chromium   # en gång
+npx playwright test               # bygger, startar och kör den riktiga appen
+# eller med en förinstallerad Chromium: PW_CHROMIUM=/sökväg/till/chrome npx playwright test
 ```
 
-`npx tsx scripts/gen-fixtures.ts <dir>` writes the synthetic test photos as PNGs if you want to try the app without drawing.
+`npx tsx scripts/gen-fixtures.ts <mapp>` sparar de syntetiska testbilderna som PNG om du vill prova appen utan att rita.
 
-## Stack
+## Teknik
 
-React 19 + TypeScript, Vite, Tailwind CSS 4, React Router (hash routing, so it works on any static host). Vitest for unit tests and Playwright for E2E.
+React 19 + TypeScript, Vite, Tailwind CSS 4 och React Router (hash-routing, så att det fungerar på vilken statisk webbhost som helst). Vitest för enhetstester och Playwright för E2E.
 
-## Architecture
+## Arkitektur
 
 ```
 src/
   lib/
     vision/
-      imageOps.ts         grayscale, resize, integral images, Sauvola threshold, morphology, components
-      paper.ts            paper detection, quad + homography, aspect-ratio recovery, rectification
-      circleDetector.ts   CircleDetector: finds the drawn circle, traces its stroke
-      contourGrouping.ts  links the contours of several pen strokes into one circle hypothesis
+      imageOps.ts         gråskala, skalning, integralbilder, Sauvola-tröskling, morfologi, komponenter
+      paper.ts            hittar papperet, fyrhörning + homografi, återställer bildförhållandet, rätar upp
+      circleDetector.ts   CircleDetector: hittar den ritade cirkeln och följer linjen
+      contourGrouping.ts  kopplar ihop konturerna från flera penndrag till en cirkelhypotes
     analysis/
-      geometry.ts         circle fits (algebraic + geometric LM), polygon & moment ellipse, harmonics
-      circleAnalyzer.ts   CircleAnalyzer: r(θ) at 720 angles and all metrics
-      scoreCalculator.ts  ScoreCalculator: the 0–100 score (documented model)
-    pipeline.ts           image → detection → measurements → score (+ trust gate)
-    analysisClient.ts     decodes photos and talks to the Web Worker
-    storage/              DataStore interface + localStorage implementation
-    stats.ts              leaderboards, personal statistics, game standings
+      geometry.ts         cirkelanpassning (algebraisk + geometrisk LM), polygon- och momentellips, övertoner
+      circleAnalyzer.ts   CircleAnalyzer: r(θ) vid 720 vinklar och alla mätvärden
+      scoreCalculator.ts  ScoreCalculator: poängen 0–100 (dokumenterad modell)
+    pipeline.ts           bild → detektering → mätning → poäng (+ tillförlitlighetsspärr)
+    analysisClient.ts     avkodar bilder och pratar med Web Workern
+    tournament.ts         regler för final och turnering
+    storage/              DataStore-gränssnitt + implementation med localStorage
+    stats.ts              topplistor, personlig statistik, ställning i spel
   workers/analysis.worker.ts
-  components/             ImageUploader, ManualAdjust, AnalysisFlow, ResultsDashboard, charts, Countdown…
-  pages/                  Home, Play, SoloGame, MultiplayerGame, Leaderboard, StatisticsDashboard, AttemptDetail
+  components/             ImageUploader, ManualAdjust, AnalysisFlow, ResultsDashboard, diagram, Countdown…
+  pages/                  Home, Play, SoloGame, MultiplayerGame, TournamentGame, Leaderboard, StatisticsDashboard, AttemptDetail
 ```
 
-### Why not OpenCV.js?
+### Varför inte OpenCV.js?
 
-The detector needs a handful of operations (adaptive threshold, morphology, connected components, a homography). These are implemented in about 600 lines of TypeScript instead of shipping OpenCV.js (≈8–10 MB of WebAssembly). The whole analysis bundle is about 25 kB, so it loads instantly on phones. It runs in a Web Worker, and it can be unit-tested in Node against synthetic photos.
+Detektorn behöver bara en handfull operationer (adaptiv tröskling, morfologi, sammanhängande komponenter, en homografi). De är skrivna i ungefär 600 rader TypeScript i stället för att skeppa OpenCV.js (≈8–10 MB WebAssembly). Hela analysdelen är runt 25 kB, så den laddar direkt på mobilen. Den körs i en Web Worker och kan enhetstestas i Node mot syntetiska bilder.
 
-## Circle detection
+## Cirkeldetektering
 
-1. **Normalise resolution.** The longest side is scaled to 1000 px, so the photo's resolution doesn't change what is measured.
-2. **Paper and perspective.** The largest bright region is found with Otsu's threshold. If the whole sheet is visible as a clean quadrilateral, its true aspect ratio is recovered (Zhang & He, 2007). The sheet is then warped to a front-on rectangle, so a tilted camera isn't scored as an oval. If one pair of sheet edges is parallel in the photo, the focal length can't be recovered. In that case a typical phone focal length is assumed and the ratio snaps to A-series or Letter paper.
-3. **Ink.** Sauvola adaptive thresholding follows local brightness, so ink is still found under shadows and uneven light. A morphological closing then bridges tiny pen gaps.
-4. **Hypotheses.** A RANSAC circle fit is run for every sizeable ink component. This tolerates ruled lines, text or scribbles that touch the circle. Circles drawn with several pen strokes are handled by contour grouping: the outlines of neighbouring strokes are linked into short chains, a circle is fitted to each chain, and every other stroke lying along that circle is added (`contourGrouping.ts`).
-5. **Tracing.** 720 rays are cast from each candidate's centre. The stroke is located along each ray with sub-pixel precision, and its **centre-line** is used, so pen thickness doesn't matter. Strokes broken into several pieces are traced as one circle.
-6. **Trust gate.** The analysis refuses rather than scores when:
-   - less than 50 % of the outline is found,
-   - the shape is too irregular,
-   - other lines compete for the stroke,
-   - or confidence is low.
+1. **Normalisera upplösningen.** Den längsta sidan skalas till 1000 px, så bildens upplösning påverkar inte det som mäts.
+2. **Papper och perspektiv.** Det största ljusa området hittas med Otsus tröskel. Om hela arket syns som en tydlig fyrhörning återställs dess verkliga bildförhållande (Zhang & He, 2007). Arket rätas sedan upp till en rektangel sedd rakt framifrån, så att en lutad kamera inte ger en oval. Om ett par av arkets kanter är parallella i bilden går brännvidden inte att räkna ut. Då antas en typisk mobilkameras brännvidd och förhållandet låses till A-format eller Letter. På en whiteboard används tavlans ram på samma sätt.
+3. **Bläck.** Sauvola-tröskling följer den lokala ljusstyrkan, så bläcket hittas även i skuggor och ojämnt ljus. En morfologisk stängning överbryggar sedan små avbrott i linjen.
+4. **Hypoteser.** En RANSAC-cirkelanpassning körs för varje bläckkomponent av rimlig storlek. Det tål stödlinjer, text eller klotter som rör vid cirkeln. Cirklar som ritats med flera penndrag hanteras med konturgruppering: konturerna från närliggande drag kopplas ihop i korta kedjor, en cirkel anpassas till varje kedja, och alla andra drag som ligger längs den cirkeln läggs till (`contourGrouping.ts`).
+5. **Följa linjen.** 720 strålar skickas ut från varje kandidats centrum. Linjen hittas längs varje stråle med subpixelprecision, och linjens **mittlinje** används, så pennans tjocklek spelar ingen roll. Linjer som är uppdelade i flera bitar följs som en cirkel.
+6. **Tillförlitlighetsspärr.** Analysen vägrar hellre än att ge poäng när:
+   - mindre än 50 % av konturen hittas,
+   - formen är för oregelbunden,
+   - andra linjer konkurrerar om linjen,
+   - eller säkerheten är låg.
 
-   The user can then drag a guide circle over their drawing. The guide only tells the detector *where to look*. The score is still measured from the ink.
+   Användaren kan då dra en guidecirkel över sin teckning. Guiden talar bara om för detektorn *var den ska leta*. Poängen mäts fortfarande från bläcket.
 
-## Measurements
+## Mätvärden
 
-With the centre from a geometric least-squares fit, and r(θ) sampled at 720 angles with linear interpolation between contour points:
+Med centrum från en geometrisk minsta kvadrat-anpassning, och r(θ) samplat vid 720 vinklar med linjär interpolation mellan konturpunkterna:
 
-| Metric | Definition |
+| Mätvärde | Definition |
 | --- | --- |
-| Mean radius R | mean of r(θ) |
-| Mean / RMS / max radial deviation | mean\|r−R\|, √mean(r−R)², max\|r−R\|, all ÷ R × 100 % |
-| Std. deviation | sample std of r ÷ R × 100 % |
-| Circularity | 4π·Area / Perimeter² |
-| Ellipticity | (a − b)/a of the second-moment ellipse of the outline (exact for true ellipses) |
-| Centre stability | RMS spread of centres fitted to 8 half-arcs ÷ R |
-| Completeness | fraction of angles with stroke; largest gap in degrees |
-| Wobble / roughness | RMS of harmonics 3–8 / above 8 of r(θ) |
-| Sharp corners | local turning angle exceeding a circle's by > 22° |
+| Medelradie R | medelvärdet av r(θ) |
+| Medel / RMS / största radiella avvikelse | medel\|r−R\|, √medel(r−R)², max\|r−R\|, alla ÷ R × 100 % |
+| Standardavvikelse | stickprovets standardavvikelse för r ÷ R × 100 % |
+| Cirkularitet | 4π·Area / Omkrets² |
+| Ellipticitet | (a − b)/a för konturens andra moment-ellips (exakt för riktiga ellipser) |
+| Centrumstabilitet | RMS-spridningen av centrum anpassade till 8 halvbågar ÷ R |
+| Fullständighet | andel vinklar med linje, största luckan i grader |
+| Gupp / ojämnhet | RMS av övertonerna 3–8 / över 8 i r(θ) |
+| Skarpa hörn | lokal svängvinkel som är mer än 22° större än en cirkels |
 
-## Score (0–100)
+## Poäng (0–100)
 
 ```
-D = √( RMS² + (Ellipticity / 2√2)² + Roughness² )      effective deviation, % of R
-S = 100 / (1 + (D / 4%)²)                               shape score
-F = exp( −max(0, missing − 2%) / 15% )                  completeness factor
-score = S × F
+D = √( RMS² + (Ellipticitet / 2√2)² + Ojämnhet² )      effektiv avvikelse, % av R
+S = 100 / (1 + (D / 4%)²)                               formpoäng
+F = exp( −max(0, saknas − 2%) / 15% )                   fullständighetsfaktor
+poäng = S × F
 ```
 
-- Every term is a ratio of the circle's own radius. This makes the score **scale- and resolution-independent**, which is tested at 500–3000 px and for radii of 30–2000 units.
-- Independent errors add in quadrature. Ovalness and jaggedness are already part of RMS. The extra terms double their weight, because those are the defects people notice most.
-- S(0) = 100, and the curve is flat near zero, so sub-pixel noise costs almost nothing. 4 % deviation halves the score. Reference points: D = 1 % → 94, 2 % → 80, 3 % → 64.
-- A small closing gap (≤ 7°) is free. Beyond that, every 15 % of missing outline divides the score by *e*. A half circle can't score above ~4 % of its shape score.
+- Varje term är ett förhållande till cirkelns egen radie. Det gör poängen **oberoende av storlek och upplösning**, vilket testas vid 500–3000 px och för radier på 30–2000 enheter.
+- Oberoende fel adderas i kvadrat. Ovalitet och taggighet ingår redan i RMS. De extra termerna dubblar deras vikt, eftersom det är de fel som folk lägger märke till mest.
+- S(0) = 100, och kurvan är platt nära noll, så brus på subpixelnivå kostar nästan ingenting. 4 % avvikelse halverar poängen. Referenspunkter: D = 1 % → 94, 2 % → 80, 3 % → 64.
+- En liten lucka där cirkeln stängs (≤ 7°) är gratis. Därefter delas poängen med *e* för varje 15 % kontur som saknas. En halvcirkel kan inte få mer än cirka 4 % av sin formpoäng.
 
-Ratings: Excellent ≥ 90, Great ≥ 75, Good ≥ 60, Average ≥ 40, otherwise Poor.
+Betyg: Utmärkt ≥ 90, Mycket bra ≥ 75, Bra ≥ 60, Medel ≥ 40, annars Svag.
 
-## Game modes and data
+## Spellägen och data
 
-- **Solo:** camera or upload, instant score, auto-saved attempts, personal best, history, and comparisons with your last attempt and your best (including an overlay on the deviation map).
-- **Local multiplayer:** 2–8 named players and 1–3 rounds. Each turn has a hand-off screen, a 3-2-1 countdown and a 15-second drawing timer. Live standings are ranked by average score (ties go to the best single score), followed by a podium. Rematch keeps the same players; you can also change players.
-- **Leaderboard:** highest scores, best average (≥ 3 attempts), most improved (last 3 vs first 3) and recent attempts, across everyone who has played on this device.
-- **Statistics:** score history with a personal-best line, trend, average measurements, rating distribution and your biggest point-loser.
+- **Solo:** kamera eller uppladdning, poäng direkt, försök sparas automatiskt, personbästa, historik och jämförelse med ditt förra och ditt bästa försök (även som lager på avvikelsekartan).
+- **Lokalt flerspelarläge:** 2–12 spelare på en enhet, utan tidsgräns. Varje tur har en skärm där enheten lämnas över och en nedräkning 3-2-1.
+  - **2 spelare:** 1–3 omgångar, rankade efter snittpoäng (vid lika vinner bästa enskilda poäng).
+  - **3–6 spelare:** samma omgångar, sedan möts de två bästa i en final.
+  - **7–12 spelare:** turnering. Gruppspel där alla ritar 2 cirklar i slumpad ordning och den bästa räknas, semifinaler 1 mot 4 och 2 mot 3 med en cirkel var, och en final.
+  - **Finalen:** båda ritar en cirkel. Den som ligger under får fortsätta utmana tills någon inte slår den ledande cirkeln.
+  - Returmatch behåller samma spelare, eller så kan du byta spelare.
+- **Topplista:** högsta poäng, bästa snitt (≥ 3 försök), mest förbättrad (de 3 senaste mot de 3 första) och senaste försöken, för alla som spelat på enheten.
+- **Statistik:** poänghistorik med en linje för personbästa, trend, genomsnittliga mätvärden, fördelning av betyg och det som kostar dig mest poäng.
 
-Data is stored in `localStorage` through the `DataStore` interface (`src/lib/storage/types.ts`). Player identities are stable across games, so leaderboards aggregate correctly.
+Data sparas i `localStorage` via gränssnittet `DataStore` (`src/lib/storage/types.ts`). Spelarnas identiteter är stabila mellan spel, så topplistorna summeras rätt.
 
-## Security
+## Säkerhet
 
-- No network requests, accounts, keys or tracking. Photos never leave the device. Only a re-encoded thumbnail is stored, which has no EXIF or GPS data.
-- The built `index.html` carries a strict Content-Security-Policy (see `vite.config.ts`). `public/_headers` adds anti-framing and other headers on hosts that support it (Cloudflare Pages, Netlify).
-- Data loaded from `localStorage` is validated (`src/lib/storage/validate.ts`). Corrupted or hand-edited data is dropped instead of crashing the app, and only app-generated JPEG data URLs are used as images.
-- Images over 40 MB or 80 megapixels are rejected before decoding (`src/lib/imageHeader.ts`).
+- Inga nätverksanrop, konton, nycklar eller spårning. Bilderna lämnar aldrig enheten. Bara en omkodad miniatyrbild sparas, och den saknar EXIF- och GPS-data.
+- Den byggda `index.html` har en strikt Content-Security-Policy (se `vite.config.ts`). `public/_headers` lägger till skydd mot inbäddning och andra headers på webbhotell som stöder det (Cloudflare Pages, Netlify).
+- Data som läses från `localStorage` valideras (`src/lib/storage/validate.ts`). Trasig eller handredigerad data tas bort i stället för att krascha appen, och bara JPEG-data-URL:er som appen själv skapat används som bilder.
+- Bilder över 40 MB eller 80 megapixlar avvisas innan de avkodas (`src/lib/imageHeader.ts`).
 
-## Limitations (honest list)
+## Begränsningar (ärlig lista)
 
-- **No online multiplayer, accounts or global leaderboards yet.** The UI says so. The storage interface is where a Supabase-backed implementation would plug in.
-- Perspective correction needs the **whole sheet** visible. Otherwise the app warns that none was applied. With a pure forward tilt, the paper's aspect ratio is inferred from a typical phone focal length plus A4/Letter. Unusual paper formats shot that way may keep a slight oval.
-- Tests use synthetic photos rendered with a pinhole-camera model, lighting gradients, hard shadows, noise, ruled lines and clutter. Real phone photos of hand-drawn circles should be spot-checked as well.
-- Thumbnails are kept for the latest 80 attempts to stay within browser storage limits. Older attempts keep all their numbers.
+- **Inget flerspelarläge online, inga konton och inga globala topplistor än.** Det står i appen. Lagringsgränssnittet är där en implementation med till exempel Supabase skulle kopplas in.
+- Perspektivkorrigering kräver att **hela arket** (eller tavlans ram) syns. Annars varnar appen för att ingen korrigering gjordes. Vid ren framåtlutning gissas papperets bildförhållande utifrån en typisk mobilkameras brännvidd plus A4/Letter. Ovanliga pappersformat som fotas så kan få en svag oval kvar.
+- Testerna använder syntetiska bilder renderade med en hålkameramodell, ljusgradienter, hårda skuggor, brus, stödlinjer, klotter och whiteboardscener. Riktiga mobilbilder av handritade cirklar bör också stickprovas.
+- Miniatyrbilder sparas för de 80 senaste försöken för att hålla sig inom webbläsarens lagringsgräns. Äldre försök behåller alla sina siffror.

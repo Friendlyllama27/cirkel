@@ -21,7 +21,7 @@ function CameraCapture({ onCapture, onClose }: { onCapture: (b: Blob) => void; o
           setReady(true)
         }
       } catch {
-        setError('Camera access was denied or no camera is available. You can still choose a photo from your device.')
+        setError('Kameran nekades eller så finns ingen kamera. Du kan fortfarande välja en bild från din enhet.')
       }
     })()
     return () => {
@@ -50,16 +50,16 @@ function CameraCapture({ onCapture, onClose }: { onCapture: (b: Blob) => void; o
           </div>
         )}
         {error && <div className="absolute inset-0 flex items-center justify-center p-8 text-center text-white/90">{error}</div>}
-        <button onClick={onClose} className="absolute top-4 right-4 rounded-full bg-white/15 p-2.5 text-white backdrop-blur" aria-label="Close camera">
+        <button onClick={onClose} className="absolute top-4 right-4 rounded-full bg-white/15 p-2.5 text-white backdrop-blur" aria-label="Stäng kameran">
           <Icon name="x" />
         </button>
-        {ready && <p className="absolute inset-x-0 top-5 text-center text-sm text-white/80">Hold the phone flat above the paper, circle in the middle</p>}
+        {ready && <p className="absolute inset-x-0 top-5 text-center text-sm text-white/80">Håll telefonen rakt ovanför papperet, med cirkeln i mitten</p>}
       </div>
       <div className="flex items-center justify-center bg-black py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <button
           onClick={snap}
           disabled={!ready}
-          aria-label="Take photo"
+          aria-label="Ta bild"
           className="h-18 w-18 rounded-full border-4 border-white/80 bg-white transition-transform active:scale-90 disabled:opacity-30"
         />
       </div>
@@ -71,7 +71,7 @@ function CameraCapture({ onCapture, onClose }: { onCapture: (b: Blob) => void; o
  * ImageUploader — drag & drop, file picker, and camera (live preview where
  * supported; otherwise the phone's native camera through the file input).
  */
-export default function ImageUploader({ onFile, compact = false, title = 'Upload your circle' }: { onFile: (f: Blob) => void; compact?: boolean; title?: string }) {
+export default function ImageUploader({ onFile, compact = false, title = 'Ladda upp din cirkel' }: { onFile: (f: Blob) => void; compact?: boolean; title?: string }) {
   const fileInput = useRef<HTMLInputElement>(null)
   const nativeCamera = useRef<HTMLInputElement>(null)
   const [drag, setDrag] = useState(false)
@@ -82,7 +82,7 @@ export default function ImageUploader({ onFile, compact = false, title = 'Upload
     (f: File | Blob | undefined | null) => {
       if (!f) return
       if (f.type && !ACCEPTED_TYPES.includes(f.type)) {
-        setError('Unsupported file type. Please use a JPG, PNG or WEBP image.')
+        setError('Filtypen stöds inte. Använd en JPG-, PNG- eller WEBP-bild.')
         return
       }
       setError(null)
@@ -132,17 +132,17 @@ export default function ImageUploader({ onFile, compact = false, title = 'Upload
           </div>
           <h2 className="font-display text-2xl font-semibold tracking-tight">{title}</h2>
           <p className="mt-2 max-w-md text-sm text-mute">
-            Draw a circle on white paper with a dark pen, then take a photo from directly above. Keep the whole sheet in view for automatic perspective correction.
+            Rita en cirkel på vitt papper med en mörk penna och fota rakt ovanifrån. Få med hela arket så rättas perspektivet automatiskt.
           </p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
             <Button size="lg" onClick={openCamera}>
-              <Icon name="camera" /> Take photo
+              <Icon name="camera" /> Ta bild
             </Button>
             <Button size="lg" variant="secondary" onClick={() => fileInput.current?.click()}>
-              <Icon name="upload" /> Choose image
+              <Icon name="upload" /> Välj bild
             </Button>
           </div>
-          <p className="mt-4 text-xs text-mute">JPG, PNG or WEBP · drag &amp; drop or paste also works</p>
+          <p className="mt-4 text-xs text-mute">JPG, PNG eller WEBP · du kan också dra och släppa eller klistra in</p>
           {error && <p className="mt-3 text-sm font-medium text-bad">{error}</p>}
         </div>
         <input ref={fileInput} type="file" accept={ACCEPTED_TYPES.join(',')} className="hidden" onChange={(e) => (accept(e.target.files?.[0]), (e.target.value = ''))} />

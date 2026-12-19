@@ -22,7 +22,7 @@ export default function AnalysisFlow({ onResult, onCancel, title }: { onResult: 
 
   const run = useCallback(
     async (img: RGBAImage, hint: Circle | null, persp: boolean) => {
-      setPhase({ kind: 'working', label: hint ? 'Measuring your circle…' : 'Finding your circle…' })
+      setPhase({ kind: 'working', label: hint ? 'Mäter din cirkel…' : 'Letar efter din cirkel…' })
       try {
         const res = await analyze(img, { hint, perspective: persp })
         if (res.ok) {
@@ -35,7 +35,7 @@ export default function AnalysisFlow({ onResult, onCancel, title }: { onResult: 
           setPhase({ kind: 'upload' })
         }
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Something went wrong while analysing the image.')
+        setError(e instanceof Error ? e.message : 'Något gick fel när bilden analyserades.')
         setPhase({ kind: 'upload' })
       }
     },
@@ -45,14 +45,14 @@ export default function AnalysisFlow({ onResult, onCancel, title }: { onResult: 
   const onFile = useCallback(
     async (f: Blob) => {
       setError(null)
-      setPhase({ kind: 'working', label: 'Reading photo…' })
+      setPhase({ kind: 'working', label: 'Läser in bilden…' })
       try {
         const img = await decodeImage(f)
         setSource(img)
         setPerspective(true)
         await run(img, null, true)
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'This image could not be read.')
+        setError(e instanceof Error ? e.message : 'Bilden kunde inte läsas.')
         setPhase({ kind: 'upload' })
       }
     },
@@ -67,7 +67,7 @@ export default function AnalysisFlow({ onResult, onCancel, title }: { onResult: 
           <path d="M42 8a34 34 0 0 1 34 34" fill="none" stroke="#1c1c1e" strokeWidth="6" strokeLinecap="round" />
         </svg>
         <p className="mt-6 font-display text-lg font-semibold">{phase.label}</p>
-        <p className="mt-1 text-sm text-mute">Detecting the paper, the stroke and 720 radii. All on your device.</p>
+        <p className="mt-1 text-sm text-mute">Hittar papperet, linjen och 720 radier. Allt sker på din enhet.</p>
       </Card>
     )
   }

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 
-/** Full-screen 3-2-1-Draw! countdown before a player's turn. */
+/** Full-screen 3-2-1-Rita! countdown before a player's turn. */
 export default function Countdown({ name, onDone }: { name: string; onDone: () => void }) {
-  const steps = ['3', '2', '1', 'Draw!']
+  const steps = ['3', '2', '1', 'Rita!']
   const [i, setI] = useState(0)
   useEffect(() => {
     if (i >= steps.length) {
