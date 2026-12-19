@@ -125,7 +125,7 @@ test('multiplayer: 7 players play a tournament (group stage, semifinals, final)'
   const names = Object.keys(files)
   for (let i = 2; i < names.length; i++) await page.getByRole('button', { name: /Lägg till spelare/ }).click()
   for (let i = 0; i < names.length; i++) await page.getByLabel(`Namn på spelare ${i + 1}`).fill(names[i])
-  await expect(page.getByText('Turnering', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Starta turnering' })).toBeVisible()
   await expect(page.getByText('Omgångar')).toHaveCount(0)
   await page.getByRole('button', { name: 'Starta turnering' }).click()
   const stages: string[] = []
@@ -157,6 +157,48 @@ test('multiplayer: 7 players play a tournament (group stage, semifinals, final)'
   await page.screenshot({ path: `test-output/tournament-results-${test.info().project.name}.png`, fullPage: true })
   await page.getByRole('button', { name: 'Nytt spel' }).click()
   await expect(page.getByText('vann turneringen')).toBeVisible()
+})
+
+test('multiplayer: format button picks tournament for 2 players and a classic game for 7', async ({ page }) => {
+  test.setTimeout(200_000)
+  await page.goto('/#/multiplayer')
+  await page.getByLabel('Namn på spelare 1').fill('Ada')
+  await page.getByLabel('Namn på spelare 2').fill('Bo')
+  await expect(page.getByRole('button', { name: 'Starta spel' })).toBeVisible()
+  await page.getByRole('button', { name: 'Turnering', exact: true }).click()
+  await expect(page.getByText('sedan möts de 2 bästa i en final')).toBeVisible()
+  await page.screenshot({ path: `test-output/format-tournament-2-${test.info().project.name}.png`, fullPage: true })
+  await page.getByRole('button', { name: 'Starta turnering' }).click()
+  const files: Record<string, string> = { Ada: 'good.png', Bo: 'wobbly.png' }
+  const stages: string[] = []
+  for (let turn = 0; turn < 12; turn++) {
+    const who = (await page.locator('.font-display.text-5xl').innerText()).trim()
+    stages.push((await page.getByText(/· Ge enheten till/).textContent())!.split('·')[0].trim())
+    await page.getByRole('button', { name: 'Jag är redo' }).click()
+    await expect(page.getByText('Rita din cirkel. Ingen tidsgräns.')).toBeVisible({ timeout: 10_000 })
+    await upload(page, files[who])
+    const next = page.getByRole('button', { name: /^Nästa: |Se slutresultatet/ })
+    await expect(next).toBeVisible({ timeout: 30_000 })
+    const label = await next.innerText()
+    await next.click()
+    if (label.includes('Se slutresultatet')) break
+  }
+  expect(stages.slice(0, 4)).toEqual(['Gruppspel', 'Gruppspel', 'Gruppspel', 'Gruppspel'])
+  expect(stages.slice(4).every((s) => s === 'Final')).toBe(true)
+  await expect(page.getByRole('heading', { name: 'Turneringsresultat' })).toBeVisible()
+  await expect(page.locator('.font-display.text-4xl', { hasText: 'Ada' })).toBeVisible()
+  await page.getByRole('button', { name: 'Nytt spel' }).click()
+
+  // 7 players: tournament is preselected, but a classic game can be picked.
+  for (let i = 2; i < 7; i++) await page.getByRole('button', { name: /Lägg till spelare/ }).click()
+  await expect(page.getByRole('button', { name: 'Starta turnering' })).toBeVisible()
+  await page.getByRole('button', { name: 'Vanlig tävling' }).click()
+  await expect(page.getByText('Omgångar')).toBeVisible()
+  await expect(page.getByText('+ final för de 2 bästa')).toBeVisible()
+  await page.screenshot({ path: `test-output/format-classic-7-${test.info().project.name}.png`, fullPage: true })
+  await page.getByRole('button', { name: 'Starta spel' }).click()
+  await expect(page.getByText('Ge enheten till')).toBeVisible()
+  await expect(page.getByText(/Omgång 1/).first()).toBeVisible()
 })
 
 test('home screenshot', async ({ page }) => {

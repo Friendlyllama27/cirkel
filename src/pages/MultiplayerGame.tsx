@@ -12,26 +12,48 @@ import { gameStandings, type Standing } from '../lib/stats'
 import { store, uid, useStore } from '../lib/storage/localStore'
 import type { Attempt, MultiplayerGame as Game } from '../lib/storage/types'
 import { MAX_GAME_PLAYERS } from '../lib/storage/validate'
-import { classicFinal, FINAL_MIN_PLAYERS, newTournament, randomInt, tournamentView, TOURNAMENT_MIN_PLAYERS, type FinalState } from '../lib/tournament'
+import { advancing, classicFinal, FINAL_MIN_PLAYERS, hasSemis, newTournament, randomInt, tournamentView, TOURNAMENT_DEFAULT_PLAYERS, type FinalState } from '../lib/tournament'
 import TournamentGame, { FinalLog } from './TournamentGame'
 
 const MIN_PLAYERS = 2
 const MAX_PLAYERS = MAX_GAME_PLAYERS
 
-function Setup({ initialNames, onStart }: { initialNames?: string[]; onStart: (names: string[], rounds: number) => void }) {
+type Format = NonNullable<Game['format']>
+const defaultFormat = (playerCount: number): Format => (playerCount >= TOURNAMENT_DEFAULT_PLAYERS ? 'tournament' : 'classic')
+
+function tournamentSummary(playerCount: number) {
+  return hasSemis(playerCount)
+    ? `gruppspel (2 cirklar var, slumpad ordning), de ${advancing(playerCount)} bästa till semifinal, sedan en final 1 mot 1.`
+    : 'gruppspel (2 cirklar var, slumpad ordning), sedan möts de 2 bästa i en final 1 mot 1.'
+}
+
+function Setup({ initialNames, initialFormat, onStart }: { initialNames?: string[]; initialFormat?: Format; onStart: (names: string[], rounds: number, format: Format) => void }) {
   const [names, setNames] = useState<string[]>(initialNames?.length ? initialNames : ['', ''])
   const [rounds, setRounds] = useState<'1' | '2' | '3'>('1')
+  /** null = not picked yet, follow the player count. */
+  const [picked, setPicked] = useState<Format | null>(initialFormat ?? null)
   const cleaned = names.map((n, i) => n.trim() || `Spelare ${i + 1}`)
   const dupes = new Set(cleaned.map((n) => n.toLowerCase())).size !== cleaned.length
-  const isTournament = names.length >= TOURNAMENT_MIN_PLAYERS
+  const format = picked ?? defaultFormat(names.length)
+  const isTournament = format === 'tournament'
   return (
     <div className="mx-auto max-w-xl">
       <Card className="animate-fade-up p-6 sm:p-8">
         <h2 className="font-display text-2xl font-semibold tracking-tight">Nytt spel</h2>
         <p className="mt-1 text-sm text-mute">
-          2–{MAX_PLAYERS} spelare, en enhet, ingen tidsgräns. Alla ritar på sitt eget ark när det är deras tur. Med {TOURNAMENT_MIN_PLAYERS} eller fler spelare blir det en
-          turnering.
+          2–{MAX_PLAYERS} spelare, en enhet, ingen tidsgräns. Alla ritar på sitt eget ark när det är deras tur.
         </p>
+        <div className="mt-5 flex flex-wrap items-center gap-3 text-sm">
+          <span className="text-ink-2">Spelform</span>
+          <Segmented
+            value={format}
+            onChange={setPicked}
+            options={[
+              { value: 'classic', label: 'Vanlig tävling' },
+              { value: 'tournament', label: 'Turnering' },
+            ]}
+          />
+        </div>
         <div className="mt-6 space-y-2.5">
           {names.map((n, i) => (
             <div key={i} className="flex items-center gap-2">
@@ -62,7 +84,7 @@ function Setup({ initialNames, onStart }: { initialNames?: string[]; onStart: (n
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6">
           {isTournament ? (
             <div className="max-w-xs text-sm text-ink-2">
-              <b className="text-ink">Turnering</b> · gruppspel (2 cirklar var, slumpad ordning), de 4 bästa till semifinal, sedan en final 1 mot 1.
+              <b className="text-ink">Turnering</b> · {tournamentSummary(names.length)}
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -79,7 +101,7 @@ function Setup({ initialNames, onStart }: { initialNames?: string[]; onStart: (n
               {names.length >= FINAL_MIN_PLAYERS && <span className="text-ink-2">+ final för de 2 bästa</span>}
             </div>
           )}
-          <Button size="lg" disabled={dupes} onClick={() => onStart(cleaned, Number(rounds))}>
+          <Button size="lg" disabled={dupes} onClick={() => onStart(cleaned, Number(rounds), format)}>
             {isTournament ? 'Starta turnering' : 'Starta spel'} <Icon name="arrow" />
           </Button>
         </div>
@@ -146,16 +168,17 @@ export default function MultiplayerGame() {
   const [viewGameId, setViewGameId] = useState<string | null>(null)
   const finished = viewGameId ? (state.games.find((g) => g.id === viewGameId) ?? null) : null
   const [setupNames, setSetupNames] = useState<string[] | undefined>()
+  const [setupFormat, setSetupFormat] = useState<Format | undefined>()
   const [stage, setStage] = useState<Stage>('handoff')
   const [last, setLast] = useState<{ attempt: Attempt; result: AnalysisSuccess; playerIndex: number; finalBefore: FinalState | null } | null>(null)
   const [details, setDetails] = useState(false)
 
-  const start = (names: string[], rounds: number, rematchOf?: string) => {
+  const start = (names: string[], rounds: number, format: Format, rematchOf?: string) => {
     const players = names.map((n) => {
       const p = store.ensurePlayer(n)
       return { playerId: p.id, name: p.name }
     })
-    const tournament = players.length >= TOURNAMENT_MIN_PLAYERS
+    const tournament = format === 'tournament'
     const g: Game = tournament
       ? {
           id: uid(),
@@ -230,7 +253,7 @@ export default function MultiplayerGame() {
     setStage('result')
   }
 
-  // ── Tournaments (7+ players) have their own flow
+  // ── Tournaments have their own flow
   const current = active ?? finished
   if (current?.format === 'tournament') {
     return (
@@ -243,15 +266,18 @@ export default function MultiplayerGame() {
           start(
             current.players.map((p) => p.name),
             current.rounds,
+            'tournament',
             current.id,
           )
         }
         onChangePlayers={() => {
           setSetupNames(current.players.map((p) => p.name))
+          setSetupFormat('tournament')
           setViewGameId(null)
         }}
         onNewGame={() => {
           setSetupNames(undefined)
+          setSetupFormat(undefined)
           setViewGameId(null)
         }}
       />
@@ -375,6 +401,7 @@ export default function MultiplayerGame() {
               start(
                 finished.players.map((p) => p.name),
                 finished.rounds,
+                'classic',
                 finished.id,
               )
             }
@@ -386,6 +413,7 @@ export default function MultiplayerGame() {
             variant="secondary"
             onClick={() => {
               setSetupNames(finished.players.map((p) => p.name))
+              setSetupFormat('classic')
               setViewGameId(null)
             }}
           >
@@ -396,6 +424,8 @@ export default function MultiplayerGame() {
             variant="ghost"
             onClick={() => {
               setSetupNames(undefined)
+              setSetupFormat(undefined)
+          setSetupFormat(undefined)
               setViewGameId(null)
             }}
           >
@@ -415,7 +445,7 @@ export default function MultiplayerGame() {
     return (
       <div>
         <PageHeader title="Spela med vänner" subtitle="Lokalt flerspelarläge på en enhet. Turas om, utan tidsgräns, och ta reda på vem som ritar den rundaste cirkeln." />
-        <Setup key={setupNames?.join('|') ?? 'new'} initialNames={setupNames} onStart={(n, r) => start(n, r)} />
+        <Setup key={`${setupFormat}:${setupNames?.join('|') ?? 'new'}`} initialNames={setupNames} initialFormat={setupFormat} onStart={(n, r, f) => start(n, r, f)} />
         {recent.length > 0 && (
           <div className="mx-auto mt-8 max-w-xl">
             <h3 className="mb-2 px-1 text-sm font-medium text-mute">Senaste spel</h3>

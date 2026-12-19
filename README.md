@@ -108,9 +108,9 @@ Betyg: Utmärkt ≥ 90, Mycket bra ≥ 75, Bra ≥ 60, Medel ≥ 40, annars Svag
 
 - **Solo:** kamera eller uppladdning, poäng direkt, försök sparas automatiskt, personbästa, historik och jämförelse med ditt förra och ditt bästa försök (även som lager på avvikelsekartan).
 - **Lokalt flerspelarläge:** 2–12 spelare på en enhet, utan tidsgräns. Varje tur har en skärm där enheten lämnas över och en nedräkning 3-2-1.
-  - **2 spelare:** 1–3 omgångar, rankade efter snittpoäng (vid lika vinner bästa enskilda poäng).
-  - **3–6 spelare:** samma omgångar, sedan möts de två bästa i en final.
-  - **7–12 spelare:** turnering. Gruppspel där alla ritar 2 cirklar i slumpad ordning och den bästa räknas, semifinaler 1 mot 4 och 2 mot 3 med en cirkel var, och en final.
+  - **Spelform:** en knapp väljer mellan vanlig tävling och turnering, för alla antal spelare. Med 2–6 spelare är vanlig tävling förvald, med 7–12 turnering.
+  - **Vanlig tävling:** 1–3 omgångar, rankade efter snittpoäng (vid lika vinner bästa enskilda poäng). Med 3 eller fler spelare möts sedan de två bästa i en final.
+  - **Turnering:** gruppspel där alla ritar 2 cirklar i slumpad ordning och den bästa räknas. Med 4 eller fler spelare blir det semifinaler 1 mot 4 och 2 mot 3 med en cirkel var, med 2–3 spelare går de två bästa direkt till final.
   - **Finalen:** båda ritar en cirkel. Den som ligger under får fortsätta utmana tills någon inte slår den ledande cirkeln.
   - Returmatch behåller samma spelare, eller så kan du byta spelare.
 - **Topplista:** högsta poäng, bästa snitt (≥ 3 försök), mest förbättrad (de 3 senaste mot de 3 första) och senaste försöken, för alla som spelat på enheten.

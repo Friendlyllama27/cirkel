@@ -10,7 +10,7 @@ import type { AnalysisSuccess } from '../lib/pipeline'
 import { scoreColor } from '../lib/render'
 import { store } from '../lib/storage/localStore'
 import type { Attempt, MultiplayerGame as Game } from '../lib/storage/types'
-import { GROUP_ROUNDS, STAGE_LABEL, tournamentView, type FinalState, type Match, type TournamentView, type Turn } from '../lib/tournament'
+import { advancing, GROUP_ROUNDS, hasSemis, STAGE_LABEL, tournamentView, type FinalState, type Match, type TournamentView, type Turn } from '../lib/tournament'
 
 type Stage = 'handoff' | 'countdown' | 'draw' | 'result'
 
@@ -41,12 +41,17 @@ function turnHeading(game: Game, v: TournamentView, t: Turn) {
   return `${STAGE_LABEL[t.stage]} · #${m.seeds[0]} ${name(m.players[0])} mot #${m.seeds[1]} ${name(m.players[1])}`
 }
 
+/** Who goes on from the group stage, e.g. "De 4 bästa går till semifinal." */
+function advanceText(playerCount: number) {
+  return hasSemis(playerCount) ? `De ${advancing(playerCount)} bästa går till semifinal.` : 'De 2 bästa går till final.'
+}
+
 /** What the player about to draw needs to know. */
 function turnBrief(game: Game, v: TournamentView, t: Turn) {
   const name = (i: number) => game.players[i].name
   if (t.stage === 'group')
     return t.round === 0
-      ? 'Rita en cirkel. Alla ritar två gånger och din bästa cirkel räknas. De 4 bästa går till semifinal.'
+      ? `Rita en cirkel. Alla ritar två gånger och din bästa cirkel räknas. ${advanceText(game.players.length)}`
       : 'Andra cirkeln i gruppspelet. Bara din bästa cirkel räknas.'
   if (t.stage === 'semi1' || t.stage === 'semi2')
     return t.toBeat !== undefined ? `${name(t.opponent!)} fick ${fmt(t.toBeat)}. Slå det för att gå till final.` : `En cirkel var. Den bättre cirkeln går till final.`
@@ -61,8 +66,9 @@ function outcomeText(game: Game, before: TournamentView, after: TournamentView, 
   const name = (i: number) => game.players[i].name
   if (after.phase === 'done') return { title: `${name(after.champion!)} är mästare!`, body: `${name(after.runnerUp!)} kunde inte slå ${fmt(after.final!.target)}.` }
   if (before.phase === 'group' && after.phase !== 'group') {
-    const top = after.group.slice(0, 4).map((r) => name(r.player))
-    return { title: 'Gruppspelet är klart', body: `${top.join(', ')} går till semifinal.` }
+    const n = game.players.length
+    const top = after.group.slice(0, advancing(n)).map((r) => name(r.player))
+    return { title: 'Gruppspelet är klart', body: `${top.join(hasSemis(n) ? ', ' : ' och ')} går till ${hasSemis(n) ? 'semifinal' : 'final'}.` }
   }
   if (before.next?.stage === 'semi1' || before.next?.stage === 'semi2') {
     const m = after.semis![before.next.stage === 'semi1' ? 0 : 1]
@@ -147,7 +153,9 @@ function Board({ game, view, highlight }: { game: Game; view: TournamentView; hi
     <div className="grid gap-6 lg:grid-cols-[1fr_minmax(0,22rem)]">
       <Card className="p-5 sm:p-6">
         <h3 className="mb-1 font-display text-lg font-semibold">Gruppspel</h3>
-        <p className="mb-2 text-xs text-mute">Bästa av {GROUP_ROUNDS} cirklar räknas. De 4 bästa går till semifinal.</p>
+        <p className="mb-2 text-xs text-mute">
+          Bästa av {GROUP_ROUNDS} cirklar räknas. {advanceText(game.players.length)}
+        </p>
         <GroupTable game={game} view={view} highlight={highlight} />
       </Card>
       <Card className="space-y-3 p-5 sm:p-6">
@@ -157,9 +165,9 @@ function Board({ game, view, highlight }: { game: Game; view: TournamentView; hi
             <MatchCard game={game} match={view.semis[0]} />
             <MatchCard game={game} match={view.semis[1]} />
           </>
-        ) : (
+        ) : hasSemis(game.players.length) ? (
           <p className="text-sm text-mute">Semifinaler: #1 mot #4 och #2 mot #3 efter gruppspelet. En cirkel var.</p>
-        )}
+        ) : null}
         {view.final ? (
           <FinalLog players={game.players} final={view.final} />
         ) : (
@@ -249,10 +257,10 @@ export default function TournamentGame({ game, attempts, onFinished, onRematch, 
   // ── Final results
   if (view.phase === 'done') {
     const name = (i: number) => game.players[i].name
-    const semifinalLosers = view.semis!.map((m) => m.players.find((p) => p !== m.winner)!)
+    const semifinalLosers = view.semis?.map((m) => m.players.find((p) => p !== m.winner)!) ?? []
     return (
       <div>
-        <PageHeader title="Turneringsresultat" subtitle={`${game.players.length} spelare · gruppspel, semifinaler och final`} />
+        <PageHeader title="Turneringsresultat" subtitle={`${game.players.length} spelare · gruppspel, ${view.semis ? 'semifinaler och ' : ''}final`} />
         <Card className="mb-6 overflow-hidden px-4 py-10 text-center sm:px-10">
           <div className="text-sm font-medium uppercase tracking-widest text-mute">Mästare</div>
           <div className="mt-2 font-display text-4xl font-semibold tracking-tight sm:text-5xl">{name(view.champion!)}</div>
@@ -266,9 +274,11 @@ export default function TournamentGame({ game, attempts, onFinished, onRematch, 
             <span>
               <b>2:a</b> {name(view.runnerUp!)}
             </span>
-            <span>
-              <b>Semifinaler</b> {semifinalLosers.map(name).join(', ')}
-            </span>
+            {semifinalLosers.length > 0 && (
+              <span>
+                <b>Semifinaler</b> {semifinalLosers.map(name).join(', ')}
+              </span>
+            )}
           </div>
         </Card>
         <div className="mb-6">
