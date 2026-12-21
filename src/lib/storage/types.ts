@@ -60,8 +60,9 @@ export interface TournamentDraw {
 }
 
 /**
- * Tournament for 7+ players: group stage (2 rounds, random order) → top 4 to
- * semifinals (1 vs 4, 2 vs 3, one circle each) → final duel. All random
+ * Tournament (any player count, chosen in the setup): group stage (2 rounds,
+ * random order) → top 4 to semifinals (1 vs 4, 2 vs 3, one circle each; skipped
+ * with 2–3 players) → final duel between the top 2 or the semifinal winners. All random
  * choices are drawn when the tournament is created; everything else (whose
  * turn it is, standings, winners) is derived from `draws`.
  */
@@ -70,7 +71,7 @@ export interface Tournament {
   groupOrder: number[]
   /** Per semifinal: 0 = the higher seed draws first, 1 = the lower seed draws first. */
   semiStarters: [0 | 1, 0 | 1]
-  /** 0 = the winner of semifinal 1 starts the final, 1 = the winner of semifinal 2 starts. */
+  /** 0 = the winner of semifinal 1 (group #1 without semis) starts the final, 1 = the other finalist starts. */
   finalStarter: 0 | 1
   draws: TournamentDraw[]
 }
@@ -90,7 +91,7 @@ export interface MultiplayerGame {
   format?: 'classic' | 'tournament'
   tournament?: Tournament
   /**
-   * Classic games with 3–6 players end with a final between the top 2.
+   * Classic games with 3+ players end with a final between the top 2.
    * 0 = the #1 after the rounds starts the final, 1 = the #2 starts (random).
    * Missing = no final (2 players, or games from before finals existed).
    */

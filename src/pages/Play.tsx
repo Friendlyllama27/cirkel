@@ -35,7 +35,7 @@ export default function Play() {
           to="/multiplayer"
           icon="multi"
           title="Lokalt flerspelarläge"
-          body="2–12 spelare på en enhet, utan tidsgräns. Med 3–6 spelare möts de två bästa i en final. Med 7 eller fler blir det en turnering med gruppspel, semifinaler och final."
+          body="2–12 spelare på en enhet, utan tidsgräns. Välj vanlig tävling (med 3 eller fler spelare möts de två bästa i en final) eller turnering med gruppspel, semifinaler och final."
           cta="Spela med vänner"
         />
       </div>

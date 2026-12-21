@@ -116,6 +116,37 @@ describe('tournament', () => {
     expect(v.next).toMatchObject({ stage: 'group', player: 1, round: 0, position: 1 })
   })
 
+  it('2–3 players: no semifinals, group #1 and #2 meet in the final', () => {
+    for (const n of [2, 3]) {
+      const t = fixed(
+        Array.from({ length: n }, (_, i) => i),
+        [0, 0],
+        1,
+      )
+      const stages: string[] = []
+      const { view } = play(t, (turn) => {
+        stages.push(turn.stage)
+        if (turn.stage === 'group') return 50 + turn.player * 10 // last player is #1, then the one before
+        return turn.player === n - 1 ? 80 : 70
+      })
+      expect(stages.slice(0, 2 * n).every((s) => s === 'group')).toBe(true)
+      expect(stages.slice(2 * n).every((s) => s === 'final')).toBe(true)
+      expect(view.semis).toBeNull()
+      expect(view.group.filter((r) => r.seed !== null).map((r) => r.player)).toEqual([n - 1, n - 2])
+      // finalStarter 1 = seed #2 opens the final
+      expect(view.final!.order).toEqual([n - 2, n - 1])
+      expect(view.champion).toBe(n - 1)
+      expect(view.runnerUp).toBe(n - 2)
+    }
+  })
+
+  it('4 players: everyone qualifies for the semifinals', () => {
+    const { view } = play(fixed([0, 1, 2, 3]), (turn) => (turn.stage === 'group' ? 90 - turn.player : 60))
+    expect(view.semis![0].players).toEqual([0, 3])
+    expect(view.semis![1].players).toEqual([1, 2])
+    expect(view.champion).not.toBeNull()
+  })
+
   it('stored tournaments are validated', () => {
     const base = {
       version: 1,

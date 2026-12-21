@@ -4,8 +4,9 @@
  * - Group stage: every player draws one circle per round, 2 rounds, in a
  *   random order. Each player's best circle counts (ties: second circle,
  *   then drawing order).
- * - Semifinals: group #1 vs #4 and #2 vs #3, one circle each. Higher score
- *   wins; a tie goes to the better group seed.
+ * - Semifinals (4+ players): group #1 vs #4 and #2 vs #3, one circle each.
+ *   Higher score wins; a tie goes to the better group seed. With 2–3
+ *   players there are no semifinals: the group #1 and #2 meet in the final.
  * - Final: 1 vs 1, random starter, one circle each. The player with the
  *   worse circle gets another chance to beat the other's circle. If they
  *   do, the other player has to beat that one, and so on. The first player
@@ -13,11 +14,17 @@
  */
 import type { MultiplayerGame, Tournament, TournamentDraw } from './storage/types'
 
-export const TOURNAMENT_MIN_PLAYERS = 7
+/** From this many players the setup suggests a tournament (the players can still pick a classic game). */
+export const TOURNAMENT_DEFAULT_PLAYERS = 7
 export const GROUP_ROUNDS = 2
 export const SEMIFINALISTS = 4
-/** Classic games with this many players (up to TOURNAMENT_MIN_PLAYERS - 1) end with a final between the top 2. */
+/** Classic games with this many players or more end with a final between the top 2. */
 export const FINAL_MIN_PLAYERS = 3
+
+/** Whether a tournament with `playerCount` players has semifinals (otherwise group #1 and #2 go straight to the final). */
+export const hasSemis = (playerCount: number) => playerCount >= SEMIFINALISTS
+/** How many players advance from the group stage. */
+export const advancing = (playerCount: number) => (hasSemis(playerCount) ? SEMIFINALISTS : 2)
 
 export type Stage = TournamentDraw['stage']
 
@@ -158,8 +165,14 @@ export function tournamentView(t: Tournament, scoreOf: (attemptId: string) => nu
     }
   }
   const group = rankGroup()
-  group.slice(0, SEMIFINALISTS).forEach((r, k) => (r.seed = k + 1))
+  group.slice(0, advancing(n)).forEach((r, k) => (r.seed = k + 1))
   const bySeed = group.map((r) => r.player)
+
+  // ── 2–3 players: no semifinals, seed 1 and 2 meet in the final
+  if (!hasSemis(n)) {
+    const finalists: [number, number] = [bySeed[0], bySeed[1]]
+    return finalPhase(t, finalists, group, null, i, score)
+  }
 
   // ── Semifinals
   const semis: [Match, Match] = [makeMatch('semi1', [bySeed[0], bySeed[3]], [1, 4], t.semiStarters[0]), makeMatch('semi2', [bySeed[1], bySeed[2]], [2, 3], t.semiStarters[1])]
@@ -177,8 +190,10 @@ export function tournamentView(t: Tournament, scoreOf: (attemptId: string) => nu
     m.winner = b > a ? m.players[1] : m.players[0]
   }
 
-  // ── Final
-  const finalists: [number, number] = [semis[0].winner!, semis[1].winner!]
+  return finalPhase(t, [semis[0].winner!, semis[1].winner!], group, semis, i, score)
+}
+
+function finalPhase(t: Tournament, finalists: [number, number], group: GroupRow[], semis: [Match, Match] | null, i: number, score: (id: string) => number): TournamentView {
   const order: [number, number] = t.finalStarter === 0 ? finalists : [finalists[1], finalists[0]]
   const rest: FinalDrawInput[] = []
   for (const d of t.draws.slice(i)) {
